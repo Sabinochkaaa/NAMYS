@@ -380,7 +380,7 @@ export class ReliefEngine {
     for (const it of [...this.items]) this.removeItem(it);
     if (this.trampoline) { this.world.removeBody(this.trampoline.body); this.scene.remove(this.trampoline.mesh); this.trampoline = null; }
     this.particles = [];
-    this.seamOpen = false; if (this.parts?.seam) this.parts.seam.visible = true;
+    this.seamOpen = false; if (this.parts?.seam) this.parts.seam.visible = true; if (this.parts?.stuffing) this.parts.stuffing.visible = false;
     const p = this.currentParams;
     if (p) this.setCharacter(p);
   }
@@ -504,7 +504,7 @@ export class ReliefEngine {
       case 'stretch': break;
       case 'squeeze': this.squeezeUntil = performance.now() + 650; this.audio.play('thud', 0.5); break;
       case 'seam': {
-        this.seamOpen = !this.seamOpen; this.parts.seam.visible = !this.seamOpen;
+        this.seamOpen = !this.seamOpen; this.parts.seam.visible = !this.seamOpen; this.parts.stuffing.visible = this.seamOpen;
         if (this.seamOpen) {
           const torso = this.bodies.torso;
           const at = new THREE.Vector3(torso.position.x, torso.position.y, torso.position.z + 0.3);
@@ -813,7 +813,7 @@ export class ReliefEngine {
 
   /** Отладочная проверка, что физика реально работает (используется в E2E) */
   debugState() {
-    return { head: this.bodies.head?.position.y ?? 0, items: this.items.length, quality: this.quality, balance: this.balance, rope: Boolean(this.ropeConstraint), ropeDistance: this.ropeConstraint ? this.bodies.lowerArmL.position.distanceTo(this.bodies.lowerArmR.position) : 0 };
+    return { head: this.bodies.head?.position.y ?? 0, items: this.items.length, quality: this.quality, balance: this.balance, rope: Boolean(this.ropeConstraint), ropeDistance: this.ropeConstraint ? this.bodies.lowerArmL.position.distanceTo(this.bodies.lowerArmR.position) : 0, seamOpen: this.seamOpen };
   }
 
   dispose() {
