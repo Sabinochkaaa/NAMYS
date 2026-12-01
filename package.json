@@ -2,7 +2,7 @@
   "name": "namys",
   "private": true,
   "version": "1.0.0",
-  "description": "NAMYS — платформа анонимных обращений о коррупции (Казахстан)",
+  "description": "NAMYS — независимая платформа безопасных сообщений о коррупции и нарушениях (Казахстан)",
   "workspaces": [
     "server",
     "web"
@@ -13,9 +13,17 @@
     "dev:server": "npm run dev -w server",
     "dev:web": "npm run dev -w web",
     "typecheck": "npm run typecheck -w server && npm run typecheck -w web",
-    "test": "npm test -w server"
+    "test": "npm test -w server",
+    "test:e2e": "./scripts/e2e.sh",
+    "test:load": "node scripts/load-test.mjs",
+    "seed:demo": "npm run seed:demo -w server",
+    "backup": "./scripts/backup.sh",
+    "restore:drill": "./scripts/restore-drill.sh"
   },
   "engines": {
     "node": ">=22"
+  },
+  "devDependencies": {
+    "autocannon": "^9.0.0"
   }
 }

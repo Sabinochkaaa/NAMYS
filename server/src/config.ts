@@ -32,7 +32,7 @@ export const config = {
    */
   adminHost: (env.ADMIN_HOST ?? '').toLowerCase() || null,
   /** Режим окружения: development | staging | production. В staging/development — только синтетические данные. */
-  appEnv: (env.APP_ENV ?? (env.NODE_ENV === 'production' ? 'production' : 'development')) as 'development' | 'staging' | 'production',
+  appEnv: (env.APP_ENV ?? (env.NODE_ENV !== 'production' ? 'development' : (env.PILOT_MODE ?? 'true') !== 'false' ? 'staging' : 'production')) as 'development' | 'staging' | 'production',
   maxFiles: int('MAX_FILES', 10),
   powDifficulty: int('POW_DIFFICULTY', 18),
   reportsPerHourPerClient: int('RATE_REPORTS_PER_HOUR', 5),

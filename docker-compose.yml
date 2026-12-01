@@ -1,5 +1,7 @@
-# Собственный сервер (этап после пилота): всё в Казахстане, IP не логируются.
-# Запуск: cp .env.example .env && docker compose up -d
+# NAMYS: пилот / собственный сервер. Только для инфраструктуры в Республике Казахстан после юридического gate.
+#   cp .env.example .env   # заполнить секреты из менеджера секретов
+#   docker compose up -d --build
+#   docker compose exec app node server/dist/scripts/seed-demo.js   # ТОЛЬКО demo/staging, синтетика
 services:
   app:
     build: .
@@ -9,9 +11,20 @@ services:
       DATABASE_URL: postgresql://namys:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@db:5432/namys
       DATABASE_SSL: "false"
       CLAMAV_HOST: clamav
-      PILOT_MODE: "false"
-    depends_on: [db, clamav]
-    networks: [internal]
+    depends_on:
+      db: { condition: service_healthy }
+      clamav: { condition: service_started }
+    read_only: true
+    tmpfs: ["/tmp:size=512m,mode=1777"]   # временная зона карантина файлов: только в памяти
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 1g
+    networks: [internal, edge]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:8080/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
 
   db:
     image: postgres:16-alpine
@@ -22,21 +35,32 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     volumes: [pgdata:/var/lib/postgresql/data]
     networks: [internal]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U namys"]
+      interval: 5s
+      retries: 20
 
   clamav:
     image: clamav/clamav:stable
     restart: unless-stopped
-    networks: [internal]
+    # выход в интернет нужен только для обновления сигнатур (freshclam); приложение обращается к нему по внутренней сети
+    networks: [internal, edge]
 
   caddy:
     image: caddy:2-alpine
     restart: unless-stopped
-    ports: ["80:80", "443:443"]
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      DOMAIN: ${DOMAIN}
+      ADMIN_DOMAIN: ${ADMIN_DOMAIN}
+      ADMIN_ALLOW: ${ADMIN_ALLOW}
     volumes:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
     depends_on: [app]
-    networks: [internal]
+    networks: [edge]
 
 volumes: { pgdata: {}, caddy_data: {} }
-networks: { internal: {} }
+networks:
+  internal: { internal: true }
+  edge: {}

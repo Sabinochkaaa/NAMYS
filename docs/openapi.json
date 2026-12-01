@@ -1,0 +1,3070 @@
+{
+    "openapi": "3.1.0",
+    "info": {
+        "title": "NAMYS API",
+        "version": "2.0.0",
+        "description": "\u041f\u0443\u0431\u043b\u0438\u0447\u043d\u044b\u0439 API \u0437\u0430\u044f\u0432\u0438\u0442\u0435\u043b\u044f \u0438 API \u0441\u043e\u0442\u0440\u0443\u0434\u043d\u0438\u043a\u043e\u0432. \u0422\u0435\u043b\u0430 \u043e\u0431\u0440\u0430\u0449\u0435\u043d\u0438\u0439, \u0441\u043e\u043e\u0431\u0449\u0435\u043d\u0438\u0439 \u0438 \u0437\u0430\u043c\u0435\u0442\u043e\u043a \u043f\u0435\u0440\u0435\u0434\u0430\u044e\u0442\u0441\u044f \u0442\u043e\u043b\u044c\u043a\u043e \u0432 \u0437\u0430\u0448\u0438\u0444\u0440\u043e\u0432\u0430\u043d\u043d\u043e\u043c \u0432\u0438\u0434\u0435 (base64)."
+    },
+    "servers": [
+        {
+            "url": "/"
+        }
+    ],
+    "components": {
+        "securitySchemes": {
+            "reporterToken": {
+                "type": "http",
+                "scheme": "bearer",
+                "description": "\u0422\u043e\u043a\u0435\u043d \u0437\u0430\u044f\u0432\u0438\u0442\u0435\u043b\u044f (30 \u043c\u0438\u043d\u0443\u0442), \u0432\u044b\u0434\u0430\u0451\u0442\u0441\u044f \u043f\u043e \u043a\u043e\u0434\u0443 \u0438 \u0441\u0435\u043a\u0440\u0435\u0442\u043d\u043e\u0439 \u0444\u0440\u0430\u0437\u0435"
+            },
+            "uploadToken": {
+                "type": "apiKey",
+                "in": "header",
+                "name": "x-upload-token"
+            },
+            "staffSession": {
+                "type": "apiKey",
+                "in": "cookie",
+                "name": "namys_staff",
+                "description": "HttpOnly, SameSite=Strict, \u043f\u043b\u044e\u0441 \u0437\u0430\u0433\u043e\u043b\u043e\u0432\u043e\u043a x-namys: 1 \u043d\u0430 \u0438\u0437\u043c\u0435\u043d\u044f\u044e\u0449\u0438\u0445 \u0437\u0430\u043f\u0440\u043e\u0441\u0430\u0445"
+            }
+        }
+    },
+    "paths": {
+        "/api/v1/staff/bootstrap": {
+            "get": {
+                "tags": [
+                    "\u0421\u043e\u0442\u0440\u0443\u0434\u043d\u0438\u043a\u0438: \u0432\u0445\u043e\u0434"
+                ],
+                "summary": "\u041d\u0443\u0436\u043d\u0430 \u043b\u0438 \u043f\u0435\u0440\u0432\u0438\u0447\u043d\u0430\u044f \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0430",
+                "security": [],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "400": {
+                        "description": "\u041e\u0448\u0438\u0431\u043a\u0430 \u0432\u0430\u043b\u0438\u0434\u0430\u0446\u0438\u0438: { error, fields }"
+                    },
+                    "404": {
+                        "description": "\u041d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u043e (\u0432 \u0442\u043e\u043c \u0447\u0438\u0441\u043b\u0435 \u043f\u0440\u0438 \u043e\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0438\u0438 \u043f\u0440\u0430\u0432 \u2014 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u043e\u0432\u0430\u043d\u0438\u0435 \u0434\u0435\u043b\u0430 \u043d\u0435 \u0440\u0430\u0441\u043a\u0440\u044b\u0432\u0430\u0435\u0442\u0441\u044f)"
+                    },
+                    "429": {
+                        "description": "\u041f\u0440\u0435\u0432\u044b\u0448\u0435\u043d \u043b\u0438\u043c\u0438\u0442 \u043f\u043e\u043f\u044b\u0442\u043e\u043a"
+                    }
+                }
+            }
+        },
+        "/api/v1/staff/setup": {
+            "post": {
+                "tags": [
+                    "\u0421\u043e\u0442\u0440\u0443\u0434\u043d\u0438\u043a\u0438: \u0432\u0445\u043e\u0434"
+                ],
+                "summary": "\u0421\u043e\u0437\u0434\u0430\u0442\u044c \u043f\u0435\u0440\u0432\u043e\u0433\u043e \u0430\u0434\u043c\u0438\u043d\u0438\u0441\u0442\u0440\u0430\u0442\u043e\u0440\u0430 (\u0442\u043e\u043a\u0435\u043d \u0438\u0437 \u043b\u043e\u0433\u0430 \u0441\u0435\u0440\u0432\u0435\u0440\u0430)",
+                "security": [],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                                "type": "object",
+                                "properties": {
+                                    "setupToken": {
+                                        "type": "string",
+                                        "maxLength": 100
+                                    },
+                                    "email": {
+                                        "type": "string",
+                                        "maxLength": 200,
+                                        "format": "email",
+                                        "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                                    },
+                                    "name": {
+                                        "type": "string",
+                                        "minLength": 2,
+                                        "maxLength": 80
+                                    },
+                                    "password": {
+                                        "type": "string",
+                                        "minLength": 12,
+                                        "maxLength": 200
+                                    }
+                                },
+                                "required": [
+                                    "setupToken",
+                                    "email",
+                                    "name",
+                                    "password"
+                                ],
+                                "additionalProperties": false
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "400": {
+                        "description": "\u041e\u0448\u0438\u0431\u043a\u0430 \u0432\u0430\u043b\u0438\u0434\u0430\u0446\u0438\u0438: { error, fields }"
+                    },
+                    "404": {
+                        "description": "\u041d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u043e (\u0432 \u0442\u043e\u043c \u0447\u0438\u0441\u043b\u0435 \u043f\u0440\u0438 \u043e\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0438\u0438 \u043f\u0440\u0430\u0432 \u2014 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u043e\u0432\u0430\u043d\u0438\u0435 \u0434\u0435\u043b\u0430 \u043d\u0435 \u0440\u0430\u0441\u043a\u0440\u044b\u0432\u0430\u0435\u0442\u0441\u044f)"
+                    },
+                    "429": {
+                        "description": "\u041f\u0440\u0435\u0432\u044b\u0448\u0435\u043d \u043b\u0438\u043c\u0438\u0442 \u043f\u043e\u043f\u044b\u0442\u043e\u043a"
+                    }
+                }
+            }
+        },
+        "/api/v1/staff/login": {
+            "post": {
+                "tags": [
+                    "\u0421\u043e\u0442\u0440\u0443\u0434\u043d\u0438\u043a\u0438: \u0432\u0445\u043e\u0434"
+                ],
+                "summary": "\u041f\u0435\u0440\u0432\u044b\u0439 \u0444\u0430\u043a\u0442\u043e\u0440: email \u0438 \u043f\u0430\u0440\u043e\u043b\u044c",
+                "security": [],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                                "type": "object",
+                                "properties": {
+                                    "email": {
+                                        "type": "string",
+                                        "maxLength": 200
+                                    },
+                                    "password": {
+                                        "type": "string",
+                                        "maxLength": 200
+                                    }
+                                },
+                                "required": [
+                                    "email",
+                                    "password"
+                                ],
+                                "additionalProperties": false
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "400": {
+                        "description": "\u041e\u0448\u0438\u0431\u043a\u0430 \u0432\u0430\u043b\u0438\u0434\u0430\u0446\u0438\u0438: { error, fields }"
+                    },
+                    "404": {
+                        "description": "\u041d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u043e (\u0432 \u0442\u043e\u043c \u0447\u0438\u0441\u043b\u0435 \u043f\u0440\u0438 \u043e\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0438\u0438 \u043f\u0440\u0430\u0432 \u2014 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u043e\u0432\u0430\u043d\u0438\u0435 \u0434\u0435\u043b\u0430 \u043d\u0435 \u0440\u0430\u0441\u043a\u0440\u044b\u0432\u0430\u0435\u0442\u0441\u044f)"
+                    },
+                    "429": {
+                        "description": "\u041f\u0440\u0435\u0432\u044b\u0448\u0435\u043d \u043b\u0438\u043c\u0438\u0442 \u043f\u043e\u043f\u044b\u0442\u043e\u043a"
+                    }
+                }
+            }
+        },
+        "/api/v1/staff/totp/enroll": {
+            "post": {
+                "tags": [
+                    "\u0421\u043e\u0442\u0440\u0443\u0434\u043d\u0438\u043a\u0438: \u0432\u0445\u043e\u0434"
+                ],
+                "summary": "\u0412\u044b\u043f\u0443\u0441\u0442\u0438\u0442\u044c TOTP-\u0441\u0435\u043a\u0440\u0435\u0442 (\u043f\u0435\u0440\u0432\u044b\u0439 \u0432\u0445\u043e\u0434)",
+                "description": "\u0421\u0435\u0441\u0441\u0438\u044f \u043f\u043e\u0441\u043b\u0435 \u043f\u0430\u0440\u043e\u043b\u044f, \u0434\u043e \u0432\u0442\u043e\u0440\u043e\u0433\u043e \u0444\u0430\u043a\u0442\u043e\u0440\u0430.",
+                "security": [
+                    {
+                        "staffSession": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "400": {
+                        "description": "\u041e\u0448\u0438\u0431\u043a\u0430 \u0432\u0430\u043b\u0438\u0434\u0430\u0446\u0438\u0438: { error, fields }"
+                    },
+                    "401": {
+                        "description": "\u041d\u0435\u0442 \u0438\u043b\u0438 \u0438\u0441\u0442\u0435\u043a\u043b\u0430 \u0430\u0432\u0442\u043e\u0440\u0438\u0437\u0430\u0446\u0438\u044f"
+                    },
+                    "403": {
+                        "description": "\u041d\u0435\u0442 \u043f\u0440\u0430\u0432\u0430"
+                    },
+                    "404": {
+                        "description": "\u041d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u043e (\u0432 \u0442\u043e\u043c \u0447\u0438\u0441\u043b\u0435 \u043f\u0440\u0438 \u043e\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0438\u0438 \u043f\u0440\u0430\u0432 \u2014 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u043e\u0432\u0430\u043d\u0438\u0435 \u0434\u0435\u043b\u0430 \u043d\u0435 \u0440\u0430\u0441\u043a\u0440\u044b\u0432\u0430\u0435\u0442\u0441\u044f)"
+                    },
+                    "429": {
+                        "description": "\u041f\u0440\u0435\u0432\u044b\u0448\u0435\u043d \u043b\u0438\u043c\u0438\u0442 \u043f\u043e\u043f\u044b\u0442\u043e\u043a"
+                    }
+                }
+            }
+        },
+        "/api/v1/staff/totp/verify": {
+            "post": {
+                "tags": [
+                    "\u0421\u043e\u0442\u0440\u0443\u0434\u043d\u0438\u043a\u0438: \u0432\u0445\u043e\u0434"
+                ],
+                "summary": "\u0412\u0442\u043e\u0440\u043e\u0439 \u0444\u0430\u043a\u0442\u043e\u0440: \u043a\u043e\u0434 TOTP",
+                "description": "\u0421\u0435\u0441\u0441\u0438\u044f \u043f\u043e\u0441\u043b\u0435 \u043f\u0430\u0440\u043e\u043b\u044f, \u0434\u043e \u0432\u0442\u043e\u0440\u043e\u0433\u043e \u0444\u0430\u043a\u0442\u043e\u0440\u0430.",
+                "security": [
+                    {
+                        "staffSession": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                                "type": "object",
+                                "properties": {
+                                    "token": {
+                                        "type": "string",
+                                        "pattern": "^\\d{6}$"
+                                    }
+                                },
+                                "required": [
+                                    "token"
+                                ],
+                                "additionalProperties": false
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "400": {
+                        "description": "\u041e\u0448\u0438\u0431\u043a\u0430 \u0432\u0430\u043b\u0438\u0434\u0430\u0446\u0438\u0438: { error, fields }"
+                    },
+                    "401": {
+                        "description": "\u041d\u0435\u0442 \u0438\u043b\u0438 \u0438\u0441\u0442\u0435\u043a\u043b\u0430 \u0430\u0432\u0442\u043e\u0440\u0438\u0437\u0430\u0446\u0438\u044f"
+                    },
+                    "403": {
+                        "description": "\u041d\u0435\u0442 \u043f\u0440\u0430\u0432\u0430"
+                    },
+                    "404": {
+                        "description": "\u041d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u043e (\u0432 \u0442\u043e\u043c \u0447\u0438\u0441\u043b\u0435 \u043f\u0440\u0438 \u043e\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0438\u0438 \u043f\u0440\u0430\u0432 \u2014 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u043e\u0432\u0430\u043d\u0438\u0435 \u0434\u0435\u043b\u0430 \u043d\u0435 \u0440\u0430\u0441\u043a\u0440\u044b\u0432\u0430\u0435\u0442\u0441\u044f)"
+                    },
+                    "429": {
+                        "description": "\u041f\u0440\u0435\u0432\u044b\u0448\u0435\u043d \u043b\u0438\u043c\u0438\u0442 \u043f\u043e\u043f\u044b\u0442\u043e\u043a"
+                    }
+                }
+            }
+        },
+        "/api/v1/staff/stepup": {
+            "post": {
+                "tags": [
+                    "\u0421\u043e\u0442\u0440\u0443\u0434\u043d\u0438\u043a\u0438: \u0432\u0445\u043e\u0434"
+                ],
+                "summary": "\u041f\u043e\u0432\u0442\u043e\u0440\u043d\u043e\u0435 \u043f\u043e\u0434\u0442\u0432\u0435\u0440\u0436\u0434\u0435\u043d\u0438\u0435 TOTP \u0434\u043b\u044f \u043a\u0440\u0438\u0442\u0438\u0447\u043d\u043e\u0433\u043e \u0434\u0435\u0439\u0441\u0442\u0432\u0438\u044f (5 \u043c\u0438\u043d\u0443\u0442)",
+                "security": [
+                    {
+                        "staffSession": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                                "type": "object",
+                                "properties": {
+                                    "token": {
+                                        "type": "string",
+                                        "pattern": "^\\d{6}$"
+                                    }
+                                },
+                                "required": [
+                                    "token"
+                                ],
+                                "additionalProperties": false
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "400": {
+                        "description": "\u041e\u0448\u0438\u0431\u043a\u0430 \u0432\u0430\u043b\u0438\u0434\u0430\u0446\u0438\u0438: { error, fields }"
+                    },
+                    "401": {
+                        "description": "\u041d\u0435\u0442 \u0438\u043b\u0438 \u0438\u0441\u0442\u0435\u043a\u043b\u0430 \u0430\u0432\u0442\u043e\u0440\u0438\u0437\u0430\u0446\u0438\u044f"
+                    },
+                    "403": {
+                        "description": "\u041d\u0435\u0442 \u043f\u0440\u0430\u0432\u0430"
+                    },
+                    "404": {
+                        "description": "\u041d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u043e (\u0432 \u0442\u043e\u043c \u0447\u0438\u0441\u043b\u0435 \u043f\u0440\u0438 \u043e\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0438\u0438 \u043f\u0440\u0430\u0432 \u2014 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u043e\u0432\u0430\u043d\u0438\u0435 \u0434\u0435\u043b\u0430 \u043d\u0435 \u0440\u0430\u0441\u043a\u0440\u044b\u0432\u0430\u0435\u0442\u0441\u044f)"
+                    },
+                    "429": {
+                        "description": "\u041f\u0440\u0435\u0432\u044b\u0448\u0435\u043d \u043b\u0438\u043c\u0438\u0442 \u043f\u043e\u043f\u044b\u0442\u043e\u043a"
+                    }
+                }
+            }
+        },
+        "/api/v1/staff/invite/accept": {
+            "post": {
+                "tags": [
+                    "\u0421\u043e\u0442\u0440\u0443\u0434\u043d\u0438\u043a\u0438: \u0432\u0445\u043e\u0434"
+                ],
+                "summary": "\u041f\u0440\u0438\u043d\u044f\u0442\u044c \u043f\u0440\u0438\u0433\u043b\u0430\u0448\u0435\u043d\u0438\u0435 \u0438 \u0437\u0430\u0434\u0430\u0442\u044c \u043f\u0430\u0440\u043e\u043b\u044c",
+                "security": [],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                                "type": "object",
+                                "properties": {
+                                    "invite": {
+                                        "type": "string",
+                                        "maxLength": 100
+                                    },
+                                    "password": {
+                                        "type": "string",
+                                        "minLength": 12,
+                                        "maxLength": 200
+                                    }
+                                },
+                                "required": [
+                                    "invite",
+                                    "password"
+                                ],
+                                "additionalProperties": false
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "400": {
+                        "description": "\u041e\u0448\u0438\u0431\u043a\u0430 \u0432\u0430\u043b\u0438\u0434\u0430\u0446\u0438\u0438: { error, fields }"
+                    },
+                    "404": {
+                        "description": "\u041d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u043e (\u0432 \u0442\u043e\u043c \u0447\u0438\u0441\u043b\u0435 \u043f\u0440\u0438 \u043e\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0438\u0438 \u043f\u0440\u0430\u0432 \u2014 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u043e\u0432\u0430\u043d\u0438\u0435 \u0434\u0435\u043b\u0430 \u043d\u0435 \u0440\u0430\u0441\u043a\u0440\u044b\u0432\u0430\u0435\u0442\u0441\u044f)"
+                    },
+                    "429": {
+                        "description": "\u041f\u0440\u0435\u0432\u044b\u0448\u0435\u043d \u043b\u0438\u043c\u0438\u0442 \u043f\u043e\u043f\u044b\u0442\u043e\u043a"
+                    }
+                }
+            }
+        },
+        "/api/v1/staff/logout": {
+            "post": {
+                "tags": [
+                    "\u0421\u043e\u0442\u0440\u0443\u0434\u043d\u0438\u043a\u0438: \u0432\u0445\u043e\u0434"
+                ],
+                "summary": "\u0412\u044b\u0439\u0442\u0438",
+                "security": [
+                    {
+                        "staffSession": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "400": {
+                        "description": "\u041e\u0448\u0438\u0431\u043a\u0430 \u0432\u0430\u043b\u0438\u0434\u0430\u0446\u0438\u0438: { error, fields }"
+                    },
+                    "401": {
+                        "description": "\u041d\u0435\u0442 \u0438\u043b\u0438 \u0438\u0441\u0442\u0435\u043a\u043b\u0430 \u0430\u0432\u0442\u043e\u0440\u0438\u0437\u0430\u0446\u0438\u044f"
+                    },
+                    "403": {
+                        "description": "\u041d\u0435\u0442 \u043f\u0440\u0430\u0432\u0430"
+                    },
+                    "404": {
+                        "description": "\u041d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u043e (\u0432 \u0442\u043e\u043c \u0447\u0438\u0441\u043b\u0435 \u043f\u0440\u0438 \u043e\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0438\u0438 \u043f\u0440\u0430\u0432 \u2014 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u043e\u0432\u0430\u043d\u0438\u0435 \u0434\u0435\u043b\u0430 \u043d\u0435 \u0440\u0430\u0441\u043a\u0440\u044b\u0432\u0430\u0435\u0442\u0441\u044f)"
+                    },
+                    "429": {
+                        "description": "\u041f\u0440\u0435\u0432\u044b\u0448\u0435\u043d \u043b\u0438\u043c\u0438\u0442 \u043f\u043e\u043f\u044b\u0442\u043e\u043a"
+                    }
+                }
+            }
+        },
+        "/api/v1/staff/me": {
+            "get": {
+                "tags": [
+                    "\u0421\u043e\u0442\u0440\u0443\u0434\u043d\u0438\u043a\u0438: \u0432\u0445\u043e\u0434"
+                ],
+                "summary": "\u0422\u0435\u043a\u0443\u0449\u0438\u0439 \u0441\u043e\u0442\u0440\u0443\u0434\u043d\u0438\u043a, \u0440\u043e\u043b\u044c \u0438 \u043f\u0440\u0430\u0432\u0430",
+                "security": [
+                    {
+                        "staffSession": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "400": {
+                        "description": "\u041e\u0448\u0438\u0431\u043a\u0430 \u0432\u0430\u043b\u0438\u0434\u0430\u0446\u0438\u0438: { error, fields }"
+                    },
+                    "401": {
+                        "description": "\u041d\u0435\u0442 \u0438\u043b\u0438 \u0438\u0441\u0442\u0435\u043a\u043b\u0430 \u0430\u0432\u0442\u043e\u0440\u0438\u0437\u0430\u0446\u0438\u044f"
+                    },
+                    "403": {
+                        "description": "\u041d\u0435\u0442 \u043f\u0440\u0430\u0432\u0430"
+                    },
+                    "404": {
+                        "description": "\u041d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u043e (\u0432 \u0442\u043e\u043c \u0447\u0438\u0441\u043b\u0435 \u043f\u0440\u0438 \u043e\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0438\u0438 \u043f\u0440\u0430\u0432 \u2014 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u043e\u0432\u0430\u043d\u0438\u0435 \u0434\u0435\u043b\u0430 \u043d\u0435 \u0440\u0430\u0441\u043a\u0440\u044b\u0432\u0430\u0435\u0442\u0441\u044f)"
+                    },
+                    "429": {
+                        "description": "\u041f\u0440\u0435\u0432\u044b\u0448\u0435\u043d \u043b\u0438\u043c\u0438\u0442 \u043f\u043e\u043f\u044b\u0442\u043e\u043a"
+                    }
+                }
+            }
+        },
+        "/api/v1/staff/keys": {
+            "get": {
+                "tags": [
+                    "\u041a\u043b\u044e\u0447\u0438"
+                ],
+                "summary": "\u0417\u0430\u0448\u0438\u0444\u0440\u043e\u0432\u0430\u043d\u043d\u044b\u0435 \u043f\u0440\u0438\u0432\u0430\u0442\u043d\u044b\u0435 \u043a\u043b\u044e\u0447\u0438 \u043e\u0440\u0433\u0430\u043d\u0438\u0437\u0430\u0446\u0438\u0438 (\u0440\u0430\u0441\u0448\u0438\u0444\u0440\u043e\u0432\u043a\u0430 \u2014 \u0432 \u0431\u0440\u0430\u0443\u0437\u0435\u0440\u0435)",
+                "security": [
+                    {
+                        "staffSession": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "400": {
+                        "description": "\u041e\u0448\u0438\u0431\u043a\u0430 \u0432\u0430\u043b\u0438\u0434\u0430\u0446\u0438\u0438: { error, fields }"
+                    },
+                    "401": {
+                        "description": "\u041d\u0435\u0442 \u0438\u043b\u0438 \u0438\u0441\u0442\u0435\u043a\u043b\u0430 \u0430\u0432\u0442\u043e\u0440\u0438\u0437\u0430\u0446\u0438\u044f"
+                    },
+                    "403": {
+                        "description": "\u041d\u0435\u0442 \u043f\u0440\u0430\u0432\u0430"
+                    },
+                    "404": {
+                        "description": "\u041d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u043e (\u0432 \u0442\u043e\u043c \u0447\u0438\u0441\u043b\u0435 \u043f\u0440\u0438 \u043e\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0438\u0438 \u043f\u0440\u0430\u0432 \u2014 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u043e\u0432\u0430\u043d\u0438\u0435 \u0434\u0435\u043b\u0430 \u043d\u0435 \u0440\u0430\u0441\u043a\u0440\u044b\u0432\u0430\u0435\u0442\u0441\u044f)"
+                    },
+                    "429": {
+                        "description": "\u041f\u0440\u0435\u0432\u044b\u0448\u0435\u043d \u043b\u0438\u043c\u0438\u0442 \u043f\u043e\u043f\u044b\u0442\u043e\u043a"
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "\u041a\u043b\u044e\u0447\u0438"
+                ],
+                "summary": "\u0421\u043e\u0437\u0434\u0430\u0442\u044c \u043a\u043b\u044e\u0447\u0438 \u043e\u0440\u0433\u0430\u043d\u0438\u0437\u0430\u0446\u0438\u0438 (\u043e\u0434\u0438\u043d \u0440\u0430\u0437)",
+                "description": "\u041f\u0440\u0430\u0432\u043e: `keys.manage`.",
+                "security": [
+                    {
+                        "staffSession": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                                "minItems": 1,
+                                "maxItems": 2,
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "purpose": {
+                                            "type": "string",
+                                            "enum": [
+                                                "reports",
+                                                "contacts"
+                                            ]
+                                        },
+                                        "publicKey": {
+                                            "type": "string",
+                                            "pattern": "^[A-Za-z0-9+/=]+$"
+                                        },
+                                        "encPrivateKey": {
+                                            "type": "string",
+                                            "maxLength": 500,
+                                            "pattern": "^[A-Za-z0-9+/=]+$"
+                                        },
+                                        "kdfSalt": {
+                                            "type": "string",
+                                            "maxLength": 100,
+                                            "pattern": "^[A-Za-z0-9+/=]+$"
+                                        },
+                                        "kdfNonce": {
+                                            "type": "string",
+                                            "maxLength": 100,
+                                            "pattern": "^[A-Za-z0-9+/=]+$"
+                                        },
+                                        "kdfOps": {
+                                            "type": "integer",
+                                            "minimum": 2,
+                                            "maximum": 10
+                                        },
+                                        "kdfMem": {
+                                            "type": "integer",
+                                            "minimum": 67108864,
+                                            "maximum": 1073741824
+                                        }
+                                    },
+                                    "required": [
+                                        "purpose",
+                                        "publicKey",
+                                        "encPrivateKey",
+                                        "kdfSalt",
+                                        "kdfNonce",
+                                        "kdfOps",
+                                        "kdfMem"
+                                    ],
+                                    "additionalProperties": false
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "400": {
+                        "description": "\u041e\u0448\u0438\u0431\u043a\u0430 \u0432\u0430\u043b\u0438\u0434\u0430\u0446\u0438\u0438: { error, fields }"
+                    },
+                    "401": {
+                        "description": "\u041d\u0435\u0442 \u0438\u043b\u0438 \u0438\u0441\u0442\u0435\u043a\u043b\u0430 \u0430\u0432\u0442\u043e\u0440\u0438\u0437\u0430\u0446\u0438\u044f"
+                    },
+                    "403": {
+                        "description": "\u041d\u0435\u0442 \u043f\u0440\u0430\u0432\u0430"
+                    },
+                    "404": {
+                        "description": "\u041d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u043e (\u0432 \u0442\u043e\u043c \u0447\u0438\u0441\u043b\u0435 \u043f\u0440\u0438 \u043e\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0438\u0438 \u043f\u0440\u0430\u0432 \u2014 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u043e\u0432\u0430\u043d\u0438\u0435 \u0434\u0435\u043b\u0430 \u043d\u0435 \u0440\u0430\u0441\u043a\u0440\u044b\u0432\u0430\u0435\u0442\u0441\u044f)"
+                    },
+                    "429": {
+                        "description": "\u041f\u0440\u0435\u0432\u044b\u0448\u0435\u043d \u043b\u0438\u043c\u0438\u0442 \u043f\u043e\u043f\u044b\u0442\u043e\u043a"
+                    }
+                }
+            }
+        },
+        "/api/v1/staff/keys/rewrap": {
+            "post": {
+                "tags": [
+                    "\u041a\u043b\u044e\u0447\u0438"
+                ],
+                "summary": "\u0421\u043c\u0435\u043d\u0438\u0442\u044c \u043f\u0430\u0440\u043e\u043b\u044c \u043a\u043b\u044e\u0447\u0430 \u043e\u0440\u0433\u0430\u043d\u0438\u0437\u0430\u0446\u0438\u0438",
+                "description": "\u0422\u0440\u0435\u0431\u0443\u0435\u0442\u0441\u044f \u043f\u043e\u0432\u0442\u043e\u0440\u043d\u043e\u0435 \u043f\u043e\u0434\u0442\u0432\u0435\u0440\u0436\u0434\u0435\u043d\u0438\u0435 (step-up) \u043d\u0435 \u0441\u0442\u0430\u0440\u0448\u0435 5 \u043c\u0438\u043d\u0443\u0442.",
+                "security": [
+                    {
+                        "staffSession": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                                "type": "object",
+                                "properties": {
+                                    "purpose": {
+                                        "type": "string",
+                                        "enum": [
+                                            "reports",
+                                            "contacts"
+                                        ]
+                                    },
+                                    "publicKey": {
+                                        "type": "string",
+                                        "pattern": "^[A-Za-z0-9+/=]+$"
+                                    },
+                                    "encPrivateKey": {
+                                        "type": "string",
+                                        "maxLength": 500,
+                                        "pattern": "^[A-Za-z0-9+/=]+$"
+                                    },
+                                    "kdfSalt": {
+                                        "type": "string",
+                                        "maxLength": 100,
+                                        "pattern": "^[A-Za-z0-9+/=]+$"
+                                    },
+                                    "kdfNonce": {
+                                        "type": "string",
+                                        "maxLength": 100,
+                                        "pattern": "^[A-Za-z0-9+/=]+$"
+                                    },
+                                    "kdfOps": {
+                                        "type": "integer",
+                                        "minimum": 2,
+                                        "maximum": 10
+                                    },
+                                    "kdfMem": {
+                                        "type": "integer",
+                                        "minimum": 67108864,
+                                        "maximum": 1073741824
+                                    }
+                                },
+                                "required": [
+                                    "purpose",
+                                    "publicKey",
+                                    "encPrivateKey",
+                                    "kdfSalt",
+                                    "kdfNonce",
+                                    "kdfOps",
+                                    "kdfMem"
+                                ],
+                                "additionalProperties": false
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "400": {
+                        "description": "\u041e\u0448\u0438\u0431\u043a\u0430 \u0432\u0430\u043b\u0438\u0434\u0430\u0446\u0438\u0438: { error, fields }"
+                    },
+                    "401": {
+                        "description": "\u041d\u0435\u0442 \u0438\u043b\u0438 \u0438\u0441\u0442\u0435\u043a\u043b\u0430 \u0430\u0432\u0442\u043e\u0440\u0438\u0437\u0430\u0446\u0438\u044f"
+                    },
+                    "403": {
+                        "description": "\u041d\u0435\u0442 \u043f\u0440\u0430\u0432\u0430"
+                    },
+                    "404": {
+                        "description": "\u041d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u043e (\u0432 \u0442\u043e\u043c \u0447\u0438\u0441\u043b\u0435 \u043f\u0440\u0438 \u043e\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0438\u0438 \u043f\u0440\u0430\u0432 \u2014 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u043e\u0432\u0430\u043d\u0438\u0435 \u0434\u0435\u043b\u0430 \u043d\u0435 \u0440\u0430\u0441\u043a\u0440\u044b\u0432\u0430\u0435\u0442\u0441\u044f)"
+                    },
+                    "429": {
+                        "description": "\u041f\u0440\u0435\u0432\u044b\u0448\u0435\u043d \u043b\u0438\u043c\u0438\u0442 \u043f\u043e\u043f\u044b\u0442\u043e\u043a"
+                    }
+                }
+            }
+        },
+        "/api/v1/staff/staff": {
+            "get": {
+                "tags": [
+                    "\u0421\u043e\u0442\u0440\u0443\u0434\u043d\u0438\u043a\u0438"
+                ],
+                "summary": "\u0421\u043f\u0438\u0441\u043e\u043a \u0441\u043e\u0442\u0440\u0443\u0434\u043d\u0438\u043a\u043e\u0432",
+                "security": [
+                    {
+                        "staffSession": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "400": {
+                        "description": "\u041e\u0448\u0438\u0431\u043a\u0430 \u0432\u0430\u043b\u0438\u0434\u0430\u0446\u0438\u0438: { error, fields }"
+                    },
+                    "401": {
+                        "description": "\u041d\u0435\u0442 \u0438\u043b\u0438 \u0438\u0441\u0442\u0435\u043a\u043b\u0430 \u0430\u0432\u0442\u043e\u0440\u0438\u0437\u0430\u0446\u0438\u044f"
+                    },
+                    "403": {
+                        "description": "\u041d\u0435\u0442 \u043f\u0440\u0430\u0432\u0430"
+                    },
+                    "404": {
+                        "description": "\u041d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u043e (\u0432 \u0442\u043e\u043c \u0447\u0438\u0441\u043b\u0435 \u043f\u0440\u0438 \u043e\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0438\u0438 \u043f\u0440\u0430\u0432 \u2014 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u043e\u0432\u0430\u043d\u0438\u0435 \u0434\u0435\u043b\u0430 \u043d\u0435 \u0440\u0430\u0441\u043a\u0440\u044b\u0432\u0430\u0435\u0442\u0441\u044f)"
+                    },
+                    "429": {
+                        "description": "\u041f\u0440\u0435\u0432\u044b\u0448\u0435\u043d \u043b\u0438\u043c\u0438\u0442 \u043f\u043e\u043f\u044b\u0442\u043e\u043a"
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "\u0421\u043e\u0442\u0440\u0443\u0434\u043d\u0438\u043a\u0438"
+                ],
+                "summary": "\u041f\u0440\u0438\u0433\u043b\u0430\u0441\u0438\u0442\u044c \u0441\u043e\u0442\u0440\u0443\u0434\u043d\u0438\u043a\u0430 (\u0441\u0441\u044b\u043b\u043a\u0430 \u043d\u0430 72 \u0447\u0430\u0441\u0430)",
+                "description": "\u041f\u0440\u0430\u0432\u043e: `staff.manage`.",
+                "security": [
+                    {
+                        "staffSession": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                                "type": "object",
+                                "properties": {
+                                    "email": {
+                                        "type": "string",
+                                        "maxLength": 200,
+                                        "format": "email",
+                                        "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                                    },
+                                    "name": {
+                                        "type": "string",
+                                        "minLength": 2,
+                                        "maxLength": 80
+                                    },
+                                    "role": {
+                                        "type": "string",
+                                        "enum": [
+                                            "admin",
+                                            "moderator",
+                                            "lawyer",
+                                            "auditor"
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "email",
+                                    "name",
+                                    "role"
+                                ],
+                                "additionalProperties": false
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "400": {
+                        "description": "\u041e\u0448\u0438\u0431\u043a\u0430 \u0432\u0430\u043b\u0438\u0434\u0430\u0446\u0438\u0438: { error, fields }"
+                    },
+                    "401": {
+                        "description": "\u041d\u0435\u0442 \u0438\u043b\u0438 \u0438\u0441\u0442\u0435\u043a\u043b\u0430 \u0430\u0432\u0442\u043e\u0440\u0438\u0437\u0430\u0446\u0438\u044f"
+                    },
+                    "403": {
+                        "description": "\u041d\u0435\u0442 \u043f\u0440\u0430\u0432\u0430"
+                    },
+                    "404": {
+                        "description": "\u041d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u043e (\u0432 \u0442\u043e\u043c \u0447\u0438\u0441\u043b\u0435 \u043f\u0440\u0438 \u043e\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0438\u0438 \u043f\u0440\u0430\u0432 \u2014 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u043e\u0432\u0430\u043d\u0438\u0435 \u0434\u0435\u043b\u0430 \u043d\u0435 \u0440\u0430\u0441\u043a\u0440\u044b\u0432\u0430\u0435\u0442\u0441\u044f)"
+                    },
+                    "429": {
+                        "description": "\u041f\u0440\u0435\u0432\u044b\u0448\u0435\u043d \u043b\u0438\u043c\u0438\u0442 \u043f\u043e\u043f\u044b\u0442\u043e\u043a"
+                    }
+                }
+            }
+        },
+        "/api/v1/staff/staff/{id}": {
+            "post": {
+                "tags": [
+                    "\u0421\u043e\u0442\u0440\u0443\u0434\u043d\u0438\u043a\u0438"
+                ],
+                "summary": "\u0418\u0437\u043c\u0435\u043d\u0438\u0442\u044c \u0440\u043e\u043b\u044c, \u0437\u0430\u0431\u043b\u043e\u043a\u0438\u0440\u043e\u0432\u0430\u0442\u044c, \u0441\u0431\u0440\u043e\u0441\u0438\u0442\u044c \u0432\u0442\u043e\u0440\u043e\u0439 \u0444\u0430\u043a\u0442\u043e\u0440",
+                "description": "\u041f\u0440\u0430\u0432\u043e: `staff.manage`. \u0422\u0440\u0435\u0431\u0443\u0435\u0442\u0441\u044f \u043f\u043e\u0432\u0442\u043e\u0440\u043d\u043e\u0435 \u043f\u043e\u0434\u0442\u0432\u0435\u0440\u0436\u0434\u0435\u043d\u0438\u0435 (step-up) \u043d\u0435 \u0441\u0442\u0430\u0440\u0448\u0435 5 \u043c\u0438\u043d\u0443\u0442.",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "staffSession": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                                "type": "object",
+                                "properties": {
+                                    "isActive": {
+                                        "type": "boolean"
+                                    },
+                                    "role": {
+                                        "type": "string",
+                                        "enum": [
+                                            "admin",
+                                            "moderator",
+                                            "lawyer",
+                                            "auditor"
+                                        ]
+                                    },
+                                    "resetTotp": {
+                                        "type": "boolean"
+                                    }
+                                },
+                                "additionalProperties": false
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "400": {
+                        "description": "\u041e\u0448\u0438\u0431\u043a\u0430 \u0432\u0430\u043b\u0438\u0434\u0430\u0446\u0438\u0438: { error, fields }"
+                    },
+                    "401": {
+                        "description": "\u041d\u0435\u0442 \u0438\u043b\u0438 \u0438\u0441\u0442\u0435\u043a\u043b\u0430 \u0430\u0432\u0442\u043e\u0440\u0438\u0437\u0430\u0446\u0438\u044f"
+                    },
+                    "403": {
+                        "description": "\u041d\u0435\u0442 \u043f\u0440\u0430\u0432\u0430"
+                    },
+                    "404": {
+                        "description": "\u041d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u043e (\u0432 \u0442\u043e\u043c \u0447\u0438\u0441\u043b\u0435 \u043f\u0440\u0438 \u043e\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0438\u0438 \u043f\u0440\u0430\u0432 \u2014 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u043e\u0432\u0430\u043d\u0438\u0435 \u0434\u0435\u043b\u0430 \u043d\u0435 \u0440\u0430\u0441\u043a\u0440\u044b\u0432\u0430\u0435\u0442\u0441\u044f)"
+                    },
+                    "429": {
+                        "description": "\u041f\u0440\u0435\u0432\u044b\u0448\u0435\u043d \u043b\u0438\u043c\u0438\u0442 \u043f\u043e\u043f\u044b\u0442\u043e\u043a"
+                    }
+                }
+            }
+        },
+        "/api/v1/reference": {
+            "get": {
+                "tags": [
+                    "\u0421\u043f\u0440\u0430\u0432\u043e\u0447\u043d\u0438\u043a\u0438"
+                ],
+                "summary": "\u0410\u043a\u0442\u0438\u0432\u043d\u044b\u0435 \u0441\u043f\u0440\u0430\u0432\u043e\u0447\u043d\u0438\u043a\u0438 \u0434\u043b\u044f \u0444\u043e\u0440\u043c\u044b (KZ/RU)",
+                "security": [],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "400": {
+                        "description": "\u041e\u0448\u0438\u0431\u043a\u0430 \u0432\u0430\u043b\u0438\u0434\u0430\u0446\u0438\u0438: { error, fields }"
+                    },
+                    "404": {
+                        "description": "\u041d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u043e (\u0432 \u0442\u043e\u043c \u0447\u0438\u0441\u043b\u0435 \u043f\u0440\u0438 \u043e\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0438\u0438 \u043f\u0440\u0430\u0432 \u2014 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u043e\u0432\u0430\u043d\u0438\u0435 \u0434\u0435\u043b\u0430 \u043d\u0435 \u0440\u0430\u0441\u043a\u0440\u044b\u0432\u0430\u0435\u0442\u0441\u044f)"
+                    },
+                    "429": {
+                        "description": "\u041f\u0440\u0435\u0432\u044b\u0448\u0435\u043d \u043b\u0438\u043c\u0438\u0442 \u043f\u043e\u043f\u044b\u0442\u043e\u043a"
+                    }
+                }
+            }
+        },
+        "/api/v1/staff/reference": {
+            "get": {
+                "tags": [
+                    "\u0421\u043f\u0440\u0430\u0432\u043e\u0447\u043d\u0438\u043a\u0438"
+                ],
+                "summary": "\u0412\u0441\u0435 \u0441\u043f\u0440\u0430\u0432\u043e\u0447\u043d\u0438\u043a\u0438, \u0432\u043a\u043b\u044e\u0447\u0430\u044f \u043f\u0440\u0438\u0447\u0438\u043d\u044b \u0438 \u043a\u0430\u043d\u0430\u043b\u044b",
+                "security": [
+                    {
+                        "staffSession": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "400": {
+                        "description": "\u041e\u0448\u0438\u0431\u043a\u0430 \u0432\u0430\u043b\u0438\u0434\u0430\u0446\u0438\u0438: { error, fields }"
+                    },
+                    "401": {
+                        "description": "\u041d\u0435\u0442 \u0438\u043b\u0438 \u0438\u0441\u0442\u0435\u043a\u043b\u0430 \u0430\u0432\u0442\u043e\u0440\u0438\u0437\u0430\u0446\u0438\u044f"
+                    },
+                    "403": {
+                        "description": "\u041d\u0435\u0442 \u043f\u0440\u0430\u0432\u0430"
+                    },
+                    "404": {
+                        "description": "\u041d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u043e (\u0432 \u0442\u043e\u043c \u0447\u0438\u0441\u043b\u0435 \u043f\u0440\u0438 \u043e\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0438\u0438 \u043f\u0440\u0430\u0432 \u2014 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u043e\u0432\u0430\u043d\u0438\u0435 \u0434\u0435\u043b\u0430 \u043d\u0435 \u0440\u0430\u0441\u043a\u0440\u044b\u0432\u0430\u0435\u0442\u0441\u044f)"
+                    },
+                    "429": {
+                        "description": "\u041f\u0440\u0435\u0432\u044b\u0448\u0435\u043d \u043b\u0438\u043c\u0438\u0442 \u043f\u043e\u043f\u044b\u0442\u043e\u043a"
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "\u0421\u043f\u0440\u0430\u0432\u043e\u0447\u043d\u0438\u043a\u0438"
+                ],
+                "summary": "\u0418\u0437\u043c\u0435\u043d\u0438\u0442\u044c \u043f\u043e\u0434\u043f\u0438\u0441\u044c \u0438\u043b\u0438 \u0430\u043a\u0442\u0438\u0432\u043d\u043e\u0441\u0442\u044c \u044d\u043b\u0435\u043c\u0435\u043d\u0442\u0430 \u0441\u043f\u0440\u0430\u0432\u043e\u0447\u043d\u0438\u043a\u0430",
+                "description": "\u041f\u0440\u0430\u0432\u043e: `reference.manage`.",
+                "security": [
+                    {
+                        "staffSession": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                                "type": "object",
+                                "properties": {
+                                    "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                            "category",
+                                            "sphere",
+                                            "region",
+                                            "reject_reason",
+                                            "close_reason",
+                                            "channel"
+                                        ]
+                                    },
+                                    "key": {
+                                        "type": "string",
+                                        "pattern": "^[a-z_]{2,40}$"
+                                    },
+                                    "labelRu": {
+                                        "type": "string",
+                                        "minLength": 2,
+                                        "maxLength": 120
+                                    },
+                                    "labelKk": {
+                                        "type": "string",
+                                        "minLength": 2,
+                                        "maxLength": 120
+                                    },
+                                    "active": {
+                                        "type": "boolean"
+                                    }
+                                },
+                                "required": [
+                                    "kind",
+                                    "key",
+                                    "labelRu",
+                                    "labelKk",
+                                    "active"
+                                ],
+                                "additionalProperties": false
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "400": {
+                        "description": "\u041e\u0448\u0438\u0431\u043a\u0430 \u0432\u0430\u043b\u0438\u0434\u0430\u0446\u0438\u0438: { error, fields }"
+                    },
+                    "401": {
+                        "description": "\u041d\u0435\u0442 \u0438\u043b\u0438 \u0438\u0441\u0442\u0435\u043a\u043b\u0430 \u0430\u0432\u0442\u043e\u0440\u0438\u0437\u0430\u0446\u0438\u044f"
+                    },
+                    "403": {
+                        "description": "\u041d\u0435\u0442 \u043f\u0440\u0430\u0432\u0430"
+                    },
+                    "404": {
+                        "description": "\u041d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u043e (\u0432 \u0442\u043e\u043c \u0447\u0438\u0441\u043b\u0435 \u043f\u0440\u0438 \u043e\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0438\u0438 \u043f\u0440\u0430\u0432 \u2014 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u043e\u0432\u0430\u043d\u0438\u0435 \u0434\u0435\u043b\u0430 \u043d\u0435 \u0440\u0430\u0441\u043a\u0440\u044b\u0432\u0430\u0435\u0442\u0441\u044f)"
+                    },
+                    "429": {
+                        "description": "\u041f\u0440\u0435\u0432\u044b\u0448\u0435\u043d \u043b\u0438\u043c\u0438\u0442 \u043f\u043e\u043f\u044b\u0442\u043e\u043a"
+                    }
+                }
+            }
+        },
+        "/api/v1/config": {
+            "get": {
+                "tags": [
+                    "\u041f\u0443\u0431\u043b\u0438\u0447\u043d\u043e\u0435"
+                ],
+                "summary": "\u041a\u043e\u043d\u0444\u0438\u0433\u0443\u0440\u0430\u0446\u0438\u044f \u043a\u043b\u0438\u0435\u043d\u0442\u0430: \u043a\u043b\u044e\u0447\u0438 \u043e\u0440\u0433\u0430\u043d\u0438\u0437\u0430\u0446\u0438\u0438, \u043b\u0438\u043c\u0438\u0442\u044b, \u0440\u0435\u0436\u0438\u043c \u043e\u043a\u0440\u0443\u0436\u0435\u043d\u0438\u044f",
+                "security": [],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "400": {
+                        "description": "\u041e\u0448\u0438\u0431\u043a\u0430 \u0432\u0430\u043b\u0438\u0434\u0430\u0446\u0438\u0438: { error, fields }"
+                    },
+                    "404": {
+                        "description": "\u041d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u043e (\u0432 \u0442\u043e\u043c \u0447\u0438\u0441\u043b\u0435 \u043f\u0440\u0438 \u043e\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0438\u0438 \u043f\u0440\u0430\u0432 \u2014 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u043e\u0432\u0430\u043d\u0438\u0435 \u0434\u0435\u043b\u0430 \u043d\u0435 \u0440\u0430\u0441\u043a\u0440\u044b\u0432\u0430\u0435\u0442\u0441\u044f)"
+                    },
+                    "429": {
+                        "description": "\u041f\u0440\u0435\u0432\u044b\u0448\u0435\u043d \u043b\u0438\u043c\u0438\u0442 \u043f\u043e\u043f\u044b\u0442\u043e\u043a"
+                    }
+                }
+            }
+        },
+        "/api/v1/pow": {
+            "get": {
+                "tags": [
+                    "\u041f\u0443\u0431\u043b\u0438\u0447\u043d\u043e\u0435"
+                ],
+                "summary": "\u0417\u0430\u0434\u0430\u0447\u0430 proof-of-work (\u043d\u0435\u0442\u0440\u0435\u043a\u0438\u043d\u0433\u043e\u0432\u0430\u044f \u0430\u043d\u0442\u0438\u0431\u043e\u0442-\u043f\u0440\u043e\u0432\u0435\u0440\u043a\u0430)",
+                "security": [],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "400": {
+                        "description": "\u041e\u0448\u0438\u0431\u043a\u0430 \u0432\u0430\u043b\u0438\u0434\u0430\u0446\u0438\u0438: { error, fields }"
+                    },
+                    "404": {
+                        "description": "\u041d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u043e (\u0432 \u0442\u043e\u043c \u0447\u0438\u0441\u043b\u0435 \u043f\u0440\u0438 \u043e\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0438\u0438 \u043f\u0440\u0430\u0432 \u2014 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u043e\u0432\u0430\u043d\u0438\u0435 \u0434\u0435\u043b\u0430 \u043d\u0435 \u0440\u0430\u0441\u043a\u0440\u044b\u0432\u0430\u0435\u0442\u0441\u044f)"
+                    },
+                    "429": {
+                        "description": "\u041f\u0440\u0435\u0432\u044b\u0448\u0435\u043d \u043b\u0438\u043c\u0438\u0442 \u043f\u043e\u043f\u044b\u0442\u043e\u043a"
+                    }
+                }
+            }
+        },
+        "/api/v1/reports": {
+            "post": {
+                "tags": [
+                    "\u041f\u043e\u0434\u0430\u0447\u0430"
+                ],
+                "summary": "\u0421\u043e\u0437\u0434\u0430\u0442\u044c \u043e\u0431\u0440\u0430\u0449\u0435\u043d\u0438\u0435 (\u0438\u0434\u0435\u043c\u043f\u043e\u0442\u0435\u043d\u0442\u043d\u043e \u043f\u043e \u043f\u0430\u0440\u0435 \u043a\u043e\u0434 + \u0441\u0435\u043a\u0440\u0435\u0442)",
+                "security": [],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                                "type": "object",
+                                "properties": {
+                                    "code": {
+                                        "type": "string",
+                                        "pattern": "^NMS-[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{4}-[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{4}-[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{4}$"
+                                    },
+                                    "authSecret": {
+                                        "type": "string",
+                                        "pattern": "^[0-9a-f]{64}$"
+                                    },
+                                    "reporterPk": {
+                                        "type": "string",
+                                        "pattern": "^[A-Za-z0-9+/=]{40,60}$"
+                                    },
+                                    "category": {
+                                        "type": "string",
+                                        "enum": [
+                                            "bribe",
+                                            "extortion",
+                                            "abuse",
+                                            "misuse_funds",
+                                            "conflict",
+                                            "procurement",
+                                            "other"
+                                        ]
+                                    },
+                                    "sphere": {
+                                        "type": "string",
+                                        "pattern": "^[a-z_]{2,40}$"
+                                    },
+                                    "region": {
+                                        "type": "string",
+                                        "enum": [
+                                            "astana",
+                                            "almaty_city",
+                                            "shymkent",
+                                            "abai",
+                                            "akmola",
+                                            "aktobe",
+                                            "almaty_region",
+                                            "atyrau",
+                                            "east_kz",
+                                            "zhambyl",
+                                            "zhetisu",
+                                            "west_kz",
+                                            "karaganda",
+                                            "kostanay",
+                                            "kyzylorda",
+                                            "mangystau",
+                                            "pavlodar",
+                                            "north_kz",
+                                            "turkestan",
+                                            "ulytau",
+                                            "unknown"
+                                        ]
+                                    },
+                                    "eventPeriod": {
+                                        "anyOf": [
+                                            {
+                                                "type": "string",
+                                                "maxLength": 40
+                                            },
+                                            {
+                                                "type": "null"
+                                            }
+                                        ]
+                                    },
+                                    "anonymity": {
+                                        "type": "string",
+                                        "enum": [
+                                            "anonymous",
+                                            "confidential",
+                                            "open"
+                                        ]
+                                    },
+                                    "consentVersion": {
+                                        "type": "string",
+                                        "maxLength": 40
+                                    },
+                                    "lang": {
+                                        "type": "string",
+                                        "enum": [
+                                            "ru",
+                                            "kk",
+                                            "en"
+                                        ]
+                                    },
+                                    "bodyCt": {
+                                        "type": "string",
+                                        "minLength": 40,
+                                        "maxLength": 200000,
+                                        "pattern": "^[A-Za-z0-9+/=]+$"
+                                    },
+                                    "contactCt": {
+                                        "anyOf": [
+                                            {
+                                                "type": "string",
+                                                "minLength": 40,
+                                                "maxLength": 10000,
+                                                "pattern": "^[A-Za-z0-9+/=]+$"
+                                            },
+                                            {
+                                                "type": "null"
+                                            }
+                                        ]
+                                    },
+                                    "pow": {
+                                        "type": "object",
+                                        "properties": {
+                                            "challenge": {
+                                                "type": "string",
+                                                "maxLength": 300
+                                            },
+                                            "nonce": {
+                                                "type": "string",
+                                                "maxLength": 12
+                                            }
+                                        },
+                                        "required": [
+                                            "challenge",
+                                            "nonce"
+                                        ],
+                                        "additionalProperties": false
+                                    }
+                                },
+                                "required": [
+                                    "code",
+                                    "authSecret",
+                                    "reporterPk",
+                                    "category",
+                                    "sphere",
+                                    "region",
+                                    "anonymity",
+                                    "consentVersion",
+                                    "lang",
+                                    "bodyCt",
+                                    "pow"
+                                ],
+                                "additionalProperties": false
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "400": {
+                        "description": "\u041e\u0448\u0438\u0431\u043a\u0430 \u0432\u0430\u043b\u0438\u0434\u0430\u0446\u0438\u0438: { error, fields }"
+                    },
+                    "404": {
+                        "description": "\u041d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u043e (\u0432 \u0442\u043e\u043c \u0447\u0438\u0441\u043b\u0435 \u043f\u0440\u0438 \u043e\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0438\u0438 \u043f\u0440\u0430\u0432 \u2014 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u043e\u0432\u0430\u043d\u0438\u0435 \u0434\u0435\u043b\u0430 \u043d\u0435 \u0440\u0430\u0441\u043a\u0440\u044b\u0432\u0430\u0435\u0442\u0441\u044f)"
+                    },
+                    "429": {
+                        "description": "\u041f\u0440\u0435\u0432\u044b\u0448\u0435\u043d \u043b\u0438\u043c\u0438\u0442 \u043f\u043e\u043f\u044b\u0442\u043e\u043a"
+                    }
+                }
+            }
+        },
+        "/api/v1/reports/files": {
+            "post": {
+                "tags": [
+                    "\u041f\u043e\u0434\u0430\u0447\u0430"
+                ],
+                "summary": "\u0417\u0430\u0433\u0440\u0443\u0437\u0438\u0442\u044c \u0434\u043e\u043a\u0430\u0437\u0430\u0442\u0435\u043b\u044c\u0441\u0442\u0432\u043e (\u043e\u0434\u043d\u043e \u043d\u0430 \u0437\u0430\u043f\u0440\u043e\u0441)",
+                "security": [
+                    {
+                        "uploadToken": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "file": {
+                                        "type": "string",
+                                        "format": "binary"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "400": {
+                        "description": "\u041e\u0448\u0438\u0431\u043a\u0430 \u0432\u0430\u043b\u0438\u0434\u0430\u0446\u0438\u0438: { error, fields }"
+                    },
+                    "401": {
+                        "description": "\u041d\u0435\u0442 \u0438\u043b\u0438 \u0438\u0441\u0442\u0435\u043a\u043b\u0430 \u0430\u0432\u0442\u043e\u0440\u0438\u0437\u0430\u0446\u0438\u044f"
+                    },
+                    "403": {
+                        "description": "\u041d\u0435\u0442 \u043f\u0440\u0430\u0432\u0430"
+                    },
+                    "404": {
+                        "description": "\u041d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u043e (\u0432 \u0442\u043e\u043c \u0447\u0438\u0441\u043b\u0435 \u043f\u0440\u0438 \u043e\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0438\u0438 \u043f\u0440\u0430\u0432 \u2014 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u043e\u0432\u0430\u043d\u0438\u0435 \u0434\u0435\u043b\u0430 \u043d\u0435 \u0440\u0430\u0441\u043a\u0440\u044b\u0432\u0430\u0435\u0442\u0441\u044f)"
+                    },
+                    "429": {
+                        "description": "\u041f\u0440\u0435\u0432\u044b\u0448\u0435\u043d \u043b\u0438\u043c\u0438\u0442 \u043f\u043e\u043f\u044b\u0442\u043e\u043a"
+                    }
+                }
+            }
+        },
+        "/api/v1/session": {
+            "post": {
+                "tags": [
+                    "\u0414\u043e\u0441\u0442\u0443\u043f \u0437\u0430\u044f\u0432\u0438\u0442\u0435\u043b\u044f"
+                ],
+                "summary": "\u0412\u043e\u0439\u0442\u0438 \u043f\u043e \u043a\u043e\u0434\u0443 \u0438 \u043f\u0440\u043e\u0438\u0437\u0432\u043e\u0434\u043d\u043e\u043c\u0443 \u0441\u0435\u043a\u0440\u0435\u0442\u0443; \u043e\u0448\u0438\u0431\u043a\u0438 \u043d\u0435\u043e\u0442\u043b\u0438\u0447\u0438\u043c\u044b",
+                "security": [],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                                "type": "object",
+                                "properties": {
+                                    "code": {
+                                        "type": "string",
+                                        "maxLength": 20
+                                    },
+                                    "authSecret": {
+                                        "type": "string",
+                                        "pattern": "^[0-9a-f]{64}$"
+                                    }
+                                },
+                                "required": [
+                                    "code",
+                                    "authSecret"
+                                ],
+                                "additionalProperties": false
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "400": {
+                        "description": "\u041e\u0448\u0438\u0431\u043a\u0430 \u0432\u0430\u043b\u0438\u0434\u0430\u0446\u0438\u0438: { error, fields }"
+                    },
+                    "404": {
+                        "description": "\u041d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u043e (\u0432 \u0442\u043e\u043c \u0447\u0438\u0441\u043b\u0435 \u043f\u0440\u0438 \u043e\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0438\u0438 \u043f\u0440\u0430\u0432 \u2014 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u043e\u0432\u0430\u043d\u0438\u0435 \u0434\u0435\u043b\u0430 \u043d\u0435 \u0440\u0430\u0441\u043a\u0440\u044b\u0432\u0430\u0435\u0442\u0441\u044f)"
+                    },
+                    "429": {
+                        "description": "\u041f\u0440\u0435\u0432\u044b\u0448\u0435\u043d \u043b\u0438\u043c\u0438\u0442 \u043f\u043e\u043f\u044b\u0442\u043e\u043a"
+                    }
+                }
+            }
+        },
+        "/api/v1/me/report": {
+            "get": {
+                "tags": [
+                    "\u0414\u043e\u0441\u0442\u0443\u043f \u0437\u0430\u044f\u0432\u0438\u0442\u0435\u043b\u044f"
+                ],
+                "summary": "\u0421\u0442\u0430\u0442\u0443\u0441, \u0438\u0441\u0442\u043e\u0440\u0438\u044f \u0438 \u043f\u0435\u0440\u0435\u043f\u0438\u0441\u043a\u0430 \u0441\u0432\u043e\u0435\u0433\u043e \u043e\u0431\u0440\u0430\u0449\u0435\u043d\u0438\u044f",
+                "security": [
+                    {
+                        "reporterToken": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "400": {
+                        "description": "\u041e\u0448\u0438\u0431\u043a\u0430 \u0432\u0430\u043b\u0438\u0434\u0430\u0446\u0438\u0438: { error, fields }"
+                    },
+                    "401": {
+                        "description": "\u041d\u0435\u0442 \u0438\u043b\u0438 \u0438\u0441\u0442\u0435\u043a\u043b\u0430 \u0430\u0432\u0442\u043e\u0440\u0438\u0437\u0430\u0446\u0438\u044f"
+                    },
+                    "403": {
+                        "description": "\u041d\u0435\u0442 \u043f\u0440\u0430\u0432\u0430"
+                    },
+                    "404": {
+                        "description": "\u041d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u043e (\u0432 \u0442\u043e\u043c \u0447\u0438\u0441\u043b\u0435 \u043f\u0440\u0438 \u043e\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0438\u0438 \u043f\u0440\u0430\u0432 \u2014 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u043e\u0432\u0430\u043d\u0438\u0435 \u0434\u0435\u043b\u0430 \u043d\u0435 \u0440\u0430\u0441\u043a\u0440\u044b\u0432\u0430\u0435\u0442\u0441\u044f)"
+                    },
+                    "429": {
+                        "description": "\u041f\u0440\u0435\u0432\u044b\u0448\u0435\u043d \u043b\u0438\u043c\u0438\u0442 \u043f\u043e\u043f\u044b\u0442\u043e\u043a"
+                    }
+                }
+            }
+        },
+        "/api/v1/me/messages": {
+            "post": {
+                "tags": [
+                    "\u0414\u043e\u0441\u0442\u0443\u043f \u0437\u0430\u044f\u0432\u0438\u0442\u0435\u043b\u044f"
+                ],
+                "summary": "\u041e\u0442\u043f\u0440\u0430\u0432\u0438\u0442\u044c \u0441\u043e\u043e\u0431\u0449\u0435\u043d\u0438\u0435 \u0432 \u0430\u043d\u043e\u043d\u0438\u043c\u043d\u044b\u0439 \u0447\u0430\u0442",
+                "security": [
+                    {
+                        "reporterToken": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                                "type": "object",
+                                "properties": {
+                                    "ctOrg": {
+                                        "type": "string",
+                                        "minLength": 40,
+                                        "maxLength": 40000,
+                                        "pattern": "^[A-Za-z0-9+/=]+$"
+                                    },
+                                    "ctReporter": {
+                                        "type": "string",
+                                        "minLength": 40,
+                                        "maxLength": 40000,
+                                        "pattern": "^[A-Za-z0-9+/=]+$"
+                                    }
+                                },
+                                "required": [
+                                    "ctOrg",
+                                    "ctReporter"
+                                ],
+                                "additionalProperties": false
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "400": {
+                        "description": "\u041e\u0448\u0438\u0431\u043a\u0430 \u0432\u0430\u043b\u0438\u0434\u0430\u0446\u0438\u0438: { error, fields }"
+                    },
+                    "401": {
+                        "description": "\u041d\u0435\u0442 \u0438\u043b\u0438 \u0438\u0441\u0442\u0435\u043a\u043b\u0430 \u0430\u0432\u0442\u043e\u0440\u0438\u0437\u0430\u0446\u0438\u044f"
+                    },
+                    "403": {
+                        "description": "\u041d\u0435\u0442 \u043f\u0440\u0430\u0432\u0430"
+                    },
+                    "404": {
+                        "description": "\u041d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u043e (\u0432 \u0442\u043e\u043c \u0447\u0438\u0441\u043b\u0435 \u043f\u0440\u0438 \u043e\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0438\u0438 \u043f\u0440\u0430\u0432 \u2014 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u043e\u0432\u0430\u043d\u0438\u0435 \u0434\u0435\u043b\u0430 \u043d\u0435 \u0440\u0430\u0441\u043a\u0440\u044b\u0432\u0430\u0435\u0442\u0441\u044f)"
+                    },
+                    "429": {
+                        "description": "\u041f\u0440\u0435\u0432\u044b\u0448\u0435\u043d \u043b\u0438\u043c\u0438\u0442 \u043f\u043e\u043f\u044b\u0442\u043e\u043a"
+                    }
+                }
+            }
+        },
+        "/api/v1/me/files": {
+            "post": {
+                "tags": [
+                    "\u0414\u043e\u0441\u0442\u0443\u043f \u0437\u0430\u044f\u0432\u0438\u0442\u0435\u043b\u044f"
+                ],
+                "summary": "\u041f\u0440\u0438\u043b\u043e\u0436\u0438\u0442\u044c \u0444\u0430\u0439\u043b \u043a \u0441\u0432\u043e\u0435\u043c\u0443 \u0441\u043e\u043e\u0431\u0449\u0435\u043d\u0438\u044e",
+                "security": [
+                    {
+                        "uploadToken": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "file": {
+                                        "type": "string",
+                                        "format": "binary"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "400": {
+                        "description": "\u041e\u0448\u0438\u0431\u043a\u0430 \u0432\u0430\u043b\u0438\u0434\u0430\u0446\u0438\u0438: { error, fields }"
+                    },
+                    "401": {
+                        "description": "\u041d\u0435\u0442 \u0438\u043b\u0438 \u0438\u0441\u0442\u0435\u043a\u043b\u0430 \u0430\u0432\u0442\u043e\u0440\u0438\u0437\u0430\u0446\u0438\u044f"
+                    },
+                    "403": {
+                        "description": "\u041d\u0435\u0442 \u043f\u0440\u0430\u0432\u0430"
+                    },
+                    "404": {
+                        "description": "\u041d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u043e (\u0432 \u0442\u043e\u043c \u0447\u0438\u0441\u043b\u0435 \u043f\u0440\u0438 \u043e\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0438\u0438 \u043f\u0440\u0430\u0432 \u2014 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u043e\u0432\u0430\u043d\u0438\u0435 \u0434\u0435\u043b\u0430 \u043d\u0435 \u0440\u0430\u0441\u043a\u0440\u044b\u0432\u0430\u0435\u0442\u0441\u044f)"
+                    },
+                    "429": {
+                        "description": "\u041f\u0440\u0435\u0432\u044b\u0448\u0435\u043d \u043b\u0438\u043c\u0438\u0442 \u043f\u043e\u043f\u044b\u0442\u043e\u043a"
+                    }
+                }
+            }
+        },
+        "/api/v1/me/contact": {
+            "post": {
+                "tags": [
+                    "\u0414\u043e\u0441\u0442\u0443\u043f \u0437\u0430\u044f\u0432\u0438\u0442\u0435\u043b\u044f"
+                ],
+                "summary": "\u041f\u0435\u0440\u0435\u0439\u0442\u0438 \u0432 \u0440\u0435\u0436\u0438\u043c \u00ab\u041a\u043e\u043d\u0444\u0438\u0434\u0435\u043d\u0446\u0438\u0430\u043b\u044c\u043d\u043e\u00bb \u0438\u043b\u0438 \u00ab\u041e\u0442\u043a\u0440\u044b\u0442\u043e\u00bb",
+                "security": [
+                    {
+                        "reporterToken": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                                "type": "object",
+                                "properties": {
+                                    "anonymity": {
+                                        "type": "string",
+                                        "enum": [
+                                            "confidential",
+                                            "open"
+                                        ]
+                                    },
+                                    "contactCt": {
+                                        "type": "string",
+                                        "minLength": 40,
+                                        "maxLength": 10000,
+                                        "pattern": "^[A-Za-z0-9+/=]+$"
+                                    },
+                                    "consentVersion": {
+                                        "type": "string",
+                                        "maxLength": 40
+                                    }
+                                },
+                                "required": [
+                                    "anonymity",
+                                    "contactCt",
+                                    "consentVersion"
+                                ],
+                                "additionalProperties": false
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "400": {
+                        "description": "\u041e\u0448\u0438\u0431\u043a\u0430 \u0432\u0430\u043b\u0438\u0434\u0430\u0446\u0438\u0438: { error, fields }"
+                    },
+                    "401": {
+                        "description": "\u041d\u0435\u0442 \u0438\u043b\u0438 \u0438\u0441\u0442\u0435\u043a\u043b\u0430 \u0430\u0432\u0442\u043e\u0440\u0438\u0437\u0430\u0446\u0438\u044f"
+                    },
+                    "403": {
+                        "description": "\u041d\u0435\u0442 \u043f\u0440\u0430\u0432\u0430"
+                    },
+                    "404": {
+                        "description": "\u041d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u043e (\u0432 \u0442\u043e\u043c \u0447\u0438\u0441\u043b\u0435 \u043f\u0440\u0438 \u043e\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0438\u0438 \u043f\u0440\u0430\u0432 \u2014 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u043e\u0432\u0430\u043d\u0438\u0435 \u0434\u0435\u043b\u0430 \u043d\u0435 \u0440\u0430\u0441\u043a\u0440\u044b\u0432\u0430\u0435\u0442\u0441\u044f)"
+                    },
+                    "429": {
+                        "description": "\u041f\u0440\u0435\u0432\u044b\u0448\u0435\u043d \u043b\u0438\u043c\u0438\u0442 \u043f\u043e\u043f\u044b\u0442\u043e\u043a"
+                    }
+                }
+            }
+        },
+        "/api/v1/me/deletion-request": {
+            "post": {
+                "tags": [
+                    "\u0414\u043e\u0441\u0442\u0443\u043f \u0437\u0430\u044f\u0432\u0438\u0442\u0435\u043b\u044f"
+                ],
+                "summary": "\u0417\u0430\u043f\u0440\u043e\u0441\u0438\u0442\u044c \u0443\u0434\u0430\u043b\u0435\u043d\u0438\u0435 \u043e\u0431\u0440\u0430\u0449\u0435\u043d\u0438\u044f",
+                "security": [
+                    {
+                        "reporterToken": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "400": {
+                        "description": "\u041e\u0448\u0438\u0431\u043a\u0430 \u0432\u0430\u043b\u0438\u0434\u0430\u0446\u0438\u0438: { error, fields }"
+                    },
+                    "401": {
+                        "description": "\u041d\u0435\u0442 \u0438\u043b\u0438 \u0438\u0441\u0442\u0435\u043a\u043b\u0430 \u0430\u0432\u0442\u043e\u0440\u0438\u0437\u0430\u0446\u0438\u044f"
+                    },
+                    "403": {
+                        "description": "\u041d\u0435\u0442 \u043f\u0440\u0430\u0432\u0430"
+                    },
+                    "404": {
+                        "description": "\u041d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u043e (\u0432 \u0442\u043e\u043c \u0447\u0438\u0441\u043b\u0435 \u043f\u0440\u0438 \u043e\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0438\u0438 \u043f\u0440\u0430\u0432 \u2014 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u043e\u0432\u0430\u043d\u0438\u0435 \u0434\u0435\u043b\u0430 \u043d\u0435 \u0440\u0430\u0441\u043a\u0440\u044b\u0432\u0430\u0435\u0442\u0441\u044f)"
+                    },
+                    "429": {
+                        "description": "\u041f\u0440\u0435\u0432\u044b\u0448\u0435\u043d \u043b\u0438\u043c\u0438\u0442 \u043f\u043e\u043f\u044b\u0442\u043e\u043a"
+                    }
+                }
+            }
+        },
+        "/api/v1/me/telegram": {
+            "post": {
+                "tags": [
+                    "\u0414\u043e\u0441\u0442\u0443\u043f \u0437\u0430\u044f\u0432\u0438\u0442\u0435\u043b\u044f"
+                ],
+                "summary": "\u0412\u043a\u043b\u044e\u0447\u0438\u0442\u044c \u0438\u043b\u0438 \u0432\u044b\u043a\u043b\u044e\u0447\u0438\u0442\u044c \u043d\u0435\u0439\u0442\u0440\u0430\u043b\u044c\u043d\u044b\u0435 \u0443\u0432\u0435\u0434\u043e\u043c\u043b\u0435\u043d\u0438\u044f \u0432 Telegram",
+                "security": [
+                    {
+                        "reporterToken": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                                "type": "object",
+                                "properties": {
+                                    "initData": {
+                                        "type": "string",
+                                        "maxLength": 4096
+                                    },
+                                    "enable": {
+                                        "type": "boolean"
+                                    }
+                                },
+                                "required": [
+                                    "enable"
+                                ],
+                                "additionalProperties": false
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "400": {
+                        "description": "\u041e\u0448\u0438\u0431\u043a\u0430 \u0432\u0430\u043b\u0438\u0434\u0430\u0446\u0438\u0438: { error, fields }"
+                    },
+                    "401": {
+                        "description": "\u041d\u0435\u0442 \u0438\u043b\u0438 \u0438\u0441\u0442\u0435\u043a\u043b\u0430 \u0430\u0432\u0442\u043e\u0440\u0438\u0437\u0430\u0446\u0438\u044f"
+                    },
+                    "403": {
+                        "description": "\u041d\u0435\u0442 \u043f\u0440\u0430\u0432\u0430"
+                    },
+                    "404": {
+                        "description": "\u041d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u043e (\u0432 \u0442\u043e\u043c \u0447\u0438\u0441\u043b\u0435 \u043f\u0440\u0438 \u043e\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0438\u0438 \u043f\u0440\u0430\u0432 \u2014 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u043e\u0432\u0430\u043d\u0438\u0435 \u0434\u0435\u043b\u0430 \u043d\u0435 \u0440\u0430\u0441\u043a\u0440\u044b\u0432\u0430\u0435\u0442\u0441\u044f)"
+                    },
+                    "429": {
+                        "description": "\u041f\u0440\u0435\u0432\u044b\u0448\u0435\u043d \u043b\u0438\u043c\u0438\u0442 \u043f\u043e\u043f\u044b\u0442\u043e\u043a"
+                    }
+                }
+            }
+        },
+        "/api/v1/staff/cases": {
+            "get": {
+                "tags": [
+                    "\u0414\u0435\u043b\u0430"
+                ],
+                "summary": "\u041e\u0447\u0435\u0440\u0435\u0434\u044c \u0441 \u0444\u0438\u043b\u044c\u0442\u0440\u0430\u043c\u0438 \u0438 \u043f\u0430\u0433\u0438\u043d\u0430\u0446\u0438\u0435\u0439 (\u0442\u043e\u043b\u044c\u043a\u043e \u0440\u0430\u0437\u0440\u0435\u0448\u0451\u043d\u043d\u044b\u0435 \u0434\u0435\u043b\u0430)",
+                "security": [
+                    {
+                        "staffSession": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "400": {
+                        "description": "\u041e\u0448\u0438\u0431\u043a\u0430 \u0432\u0430\u043b\u0438\u0434\u0430\u0446\u0438\u0438: { error, fields }"
+                    },
+                    "401": {
+                        "description": "\u041d\u0435\u0442 \u0438\u043b\u0438 \u0438\u0441\u0442\u0435\u043a\u043b\u0430 \u0430\u0432\u0442\u043e\u0440\u0438\u0437\u0430\u0446\u0438\u044f"
+                    },
+                    "403": {
+                        "description": "\u041d\u0435\u0442 \u043f\u0440\u0430\u0432\u0430"
+                    },
+                    "404": {
+                        "description": "\u041d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u043e (\u0432 \u0442\u043e\u043c \u0447\u0438\u0441\u043b\u0435 \u043f\u0440\u0438 \u043e\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0438\u0438 \u043f\u0440\u0430\u0432 \u2014 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u043e\u0432\u0430\u043d\u0438\u0435 \u0434\u0435\u043b\u0430 \u043d\u0435 \u0440\u0430\u0441\u043a\u0440\u044b\u0432\u0430\u0435\u0442\u0441\u044f)"
+                    },
+                    "429": {
+                        "description": "\u041f\u0440\u0435\u0432\u044b\u0448\u0435\u043d \u043b\u0438\u043c\u0438\u0442 \u043f\u043e\u043f\u044b\u0442\u043e\u043a"
+                    }
+                }
+            }
+        },
+        "/api/v1/staff/cases/{id}": {
+            "get": {
+                "tags": [
+                    "\u0414\u0435\u043b\u0430"
+                ],
+                "summary": "\u041a\u0430\u0440\u0442\u043e\u0447\u043a\u0430 \u0434\u0435\u043b\u0430: \u043e\u043f\u0438\u0441\u0430\u043d\u0438\u0435, \u0444\u0430\u0439\u043b\u044b, \u043f\u0435\u0440\u0435\u043f\u0438\u0441\u043a\u0430, \u0438\u0441\u0442\u043e\u0440\u0438\u044f, \u0437\u0430\u043c\u0435\u0442\u043a\u0438, \u043f\u0435\u0440\u0435\u0434\u0430\u0447\u0430, \u0436\u0443\u0440\u043d\u0430\u043b \u0434\u043e\u0441\u0442\u0443\u043f\u0430",
+                "description": "\u041f\u0440\u0430\u0432\u043e: `case.content`.",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "staffSession": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "400": {
+                        "description": "\u041e\u0448\u0438\u0431\u043a\u0430 \u0432\u0430\u043b\u0438\u0434\u0430\u0446\u0438\u0438: { error, fields }"
+                    },
+                    "401": {
+                        "description": "\u041d\u0435\u0442 \u0438\u043b\u0438 \u0438\u0441\u0442\u0435\u043a\u043b\u0430 \u0430\u0432\u0442\u043e\u0440\u0438\u0437\u0430\u0446\u0438\u044f"
+                    },
+                    "403": {
+                        "description": "\u041d\u0435\u0442 \u043f\u0440\u0430\u0432\u0430"
+                    },
+                    "404": {
+                        "description": "\u041d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u043e (\u0432 \u0442\u043e\u043c \u0447\u0438\u0441\u043b\u0435 \u043f\u0440\u0438 \u043e\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0438\u0438 \u043f\u0440\u0430\u0432 \u2014 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u043e\u0432\u0430\u043d\u0438\u0435 \u0434\u0435\u043b\u0430 \u043d\u0435 \u0440\u0430\u0441\u043a\u0440\u044b\u0432\u0430\u0435\u0442\u0441\u044f)"
+                    },
+                    "429": {
+                        "description": "\u041f\u0440\u0435\u0432\u044b\u0448\u0435\u043d \u043b\u0438\u043c\u0438\u0442 \u043f\u043e\u043f\u044b\u0442\u043e\u043a"
+                    }
+                }
+            }
+        },
+        "/api/v1/staff/cases/{id}/status": {
+            "post": {
+                "tags": [
+                    "\u0414\u0435\u043b\u0430"
+                ],
+                "summary": "\u0421\u043c\u0435\u043d\u0438\u0442\u044c \u0441\u0442\u0430\u0442\u0443\u0441 \u043f\u043e \u043c\u0430\u0442\u0440\u0438\u0446\u0435 \u043f\u0435\u0440\u0435\u0445\u043e\u0434\u043e\u0432 (\u043f\u0440\u0438\u0447\u0438\u043d\u0430 \u0438 \u0441\u043e\u043e\u0431\u0449\u0435\u043d\u0438\u0435 \u0437\u0430\u044f\u0432\u0438\u0442\u0435\u043b\u044e \u2014 \u0433\u0434\u0435 \u0442\u0440\u0435\u0431\u0443\u0435\u0442\u0441\u044f)",
+                "description": "\u041f\u0440\u0430\u0432\u043e: `case.status`.",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "staffSession": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                                "type": "object",
+                                "properties": {
+                                    "to": {
+                                        "type": "string",
+                                        "enum": [
+                                            "received",
+                                            "initial_review",
+                                            "need_info",
+                                            "evidence_review",
+                                            "transfer_prep",
+                                            "transferred",
+                                            "result",
+                                            "closed",
+                                            "rejected"
+                                        ]
+                                    },
+                                    "reasonCode": {
+                                        "type": "string",
+                                        "maxLength": 40
+                                    },
+                                    "ctOrg": {
+                                        "type": "string",
+                                        "minLength": 40,
+                                        "maxLength": 40000,
+                                        "pattern": "^[A-Za-z0-9+/=]+$"
+                                    },
+                                    "ctReporter": {
+                                        "type": "string",
+                                        "minLength": 40,
+                                        "maxLength": 40000,
+                                        "pattern": "^[A-Za-z0-9+/=]+$"
+                                    }
+                                },
+                                "required": [
+                                    "to"
+                                ],
+                                "additionalProperties": false
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "400": {
+                        "description": "\u041e\u0448\u0438\u0431\u043a\u0430 \u0432\u0430\u043b\u0438\u0434\u0430\u0446\u0438\u0438: { error, fields }"
+                    },
+                    "401": {
+                        "description": "\u041d\u0435\u0442 \u0438\u043b\u0438 \u0438\u0441\u0442\u0435\u043a\u043b\u0430 \u0430\u0432\u0442\u043e\u0440\u0438\u0437\u0430\u0446\u0438\u044f"
+                    },
+                    "403": {
+                        "description": "\u041d\u0435\u0442 \u043f\u0440\u0430\u0432\u0430"
+                    },
+                    "404": {
+                        "description": "\u041d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u043e (\u0432 \u0442\u043e\u043c \u0447\u0438\u0441\u043b\u0435 \u043f\u0440\u0438 \u043e\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0438\u0438 \u043f\u0440\u0430\u0432 \u2014 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u043e\u0432\u0430\u043d\u0438\u0435 \u0434\u0435\u043b\u0430 \u043d\u0435 \u0440\u0430\u0441\u043a\u0440\u044b\u0432\u0430\u0435\u0442\u0441\u044f)"
+                    },
+                    "429": {
+                        "description": "\u041f\u0440\u0435\u0432\u044b\u0448\u0435\u043d \u043b\u0438\u043c\u0438\u0442 \u043f\u043e\u043f\u044b\u0442\u043e\u043a"
+                    }
+                }
+            }
+        },
+        "/api/v1/staff/cases/{id}/messages": {
+            "post": {
+                "tags": [
+                    "\u0414\u0435\u043b\u0430"
+                ],
+                "summary": "\u0421\u043e\u043e\u0431\u0449\u0435\u043d\u0438\u0435 \u0437\u0430\u044f\u0432\u0438\u0442\u0435\u043b\u044e (\u043f\u0440\u043e\u0432\u0435\u0440\u0435\u043d\u043e \u0447\u0435\u043b\u043e\u0432\u0435\u043a\u043e\u043c \u043f\u0435\u0440\u0435\u0434 \u043e\u0442\u043f\u0440\u0430\u0432\u043a\u043e\u0439)",
+                "description": "\u041f\u0440\u0430\u0432\u043e: `case.message`.",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "staffSession": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                                "type": "object",
+                                "properties": {
+                                    "ctOrg": {
+                                        "type": "string",
+                                        "minLength": 40,
+                                        "maxLength": 40000,
+                                        "pattern": "^[A-Za-z0-9+/=]+$"
+                                    },
+                                    "ctReporter": {
+                                        "type": "string",
+                                        "minLength": 40,
+                                        "maxLength": 40000,
+                                        "pattern": "^[A-Za-z0-9+/=]+$"
+                                    }
+                                },
+                                "required": [
+                                    "ctOrg",
+                                    "ctReporter"
+                                ],
+                                "additionalProperties": false
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "400": {
+                        "description": "\u041e\u0448\u0438\u0431\u043a\u0430 \u0432\u0430\u043b\u0438\u0434\u0430\u0446\u0438\u0438: { error, fields }"
+                    },
+                    "401": {
+                        "description": "\u041d\u0435\u0442 \u0438\u043b\u0438 \u0438\u0441\u0442\u0435\u043a\u043b\u0430 \u0430\u0432\u0442\u043e\u0440\u0438\u0437\u0430\u0446\u0438\u044f"
+                    },
+                    "403": {
+                        "description": "\u041d\u0435\u0442 \u043f\u0440\u0430\u0432\u0430"
+                    },
+                    "404": {
+                        "description": "\u041d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u043e (\u0432 \u0442\u043e\u043c \u0447\u0438\u0441\u043b\u0435 \u043f\u0440\u0438 \u043e\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0438\u0438 \u043f\u0440\u0430\u0432 \u2014 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u043e\u0432\u0430\u043d\u0438\u0435 \u0434\u0435\u043b\u0430 \u043d\u0435 \u0440\u0430\u0441\u043a\u0440\u044b\u0432\u0430\u0435\u0442\u0441\u044f)"
+                    },
+                    "429": {
+                        "description": "\u041f\u0440\u0435\u0432\u044b\u0448\u0435\u043d \u043b\u0438\u043c\u0438\u0442 \u043f\u043e\u043f\u044b\u0442\u043e\u043a"
+                    }
+                }
+            }
+        },
+        "/api/v1/staff/cases/{id}/notes": {
+            "post": {
+                "tags": [
+                    "\u0414\u0435\u043b\u0430"
+                ],
+                "summary": "\u0412\u043d\u0443\u0442\u0440\u0435\u043d\u043d\u044f\u044f \u0437\u0430\u043c\u0435\u0442\u043a\u0430 (\u043d\u0435 \u0432\u0438\u0434\u043d\u0430 \u0437\u0430\u044f\u0432\u0438\u0442\u0435\u043b\u044e, \u043d\u0435 \u0432\u0445\u043e\u0434\u0438\u0442 \u0432 \u043f\u0430\u043a\u0435\u0442)",
+                "description": "\u041f\u0440\u0430\u0432\u043e: `case.note`.",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "staffSession": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                                "type": "object",
+                                "properties": {
+                                    "ctOrg": {
+                                        "type": "string",
+                                        "minLength": 40,
+                                        "maxLength": 40000,
+                                        "pattern": "^[A-Za-z0-9+/=]+$"
+                                    }
+                                },
+                                "required": [
+                                    "ctOrg"
+                                ],
+                                "additionalProperties": false
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "400": {
+                        "description": "\u041e\u0448\u0438\u0431\u043a\u0430 \u0432\u0430\u043b\u0438\u0434\u0430\u0446\u0438\u0438: { error, fields }"
+                    },
+                    "401": {
+                        "description": "\u041d\u0435\u0442 \u0438\u043b\u0438 \u0438\u0441\u0442\u0435\u043a\u043b\u0430 \u0430\u0432\u0442\u043e\u0440\u0438\u0437\u0430\u0446\u0438\u044f"
+                    },
+                    "403": {
+                        "description": "\u041d\u0435\u0442 \u043f\u0440\u0430\u0432\u0430"
+                    },
+                    "404": {
+                        "description": "\u041d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u043e (\u0432 \u0442\u043e\u043c \u0447\u0438\u0441\u043b\u0435 \u043f\u0440\u0438 \u043e\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0438\u0438 \u043f\u0440\u0430\u0432 \u2014 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u043e\u0432\u0430\u043d\u0438\u0435 \u0434\u0435\u043b\u0430 \u043d\u0435 \u0440\u0430\u0441\u043a\u0440\u044b\u0432\u0430\u0435\u0442\u0441\u044f)"
+                    },
+                    "429": {
+                        "description": "\u041f\u0440\u0435\u0432\u044b\u0448\u0435\u043d \u043b\u0438\u043c\u0438\u0442 \u043f\u043e\u043f\u044b\u0442\u043e\u043a"
+                    }
+                }
+            }
+        },
+        "/api/v1/staff/cases/{id}/meta": {
+            "post": {
+                "tags": [
+                    "\u0414\u0435\u043b\u0430"
+                ],
+                "summary": "\u041c\u0435\u0442\u043a\u0438 \u0438 \u043f\u0440\u0438\u043e\u0440\u0438\u0442\u0435\u0442",
+                "description": "\u041f\u0440\u0430\u0432\u043e: `case.priority`.",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "staffSession": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                                "type": "object",
+                                "properties": {
+                                    "tags": {
+                                        "maxItems": 4,
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string",
+                                            "enum": [
+                                                "urgent",
+                                                "evidence",
+                                                "duplicate",
+                                                "spam"
+                                            ]
+                                        }
+                                    },
+                                    "priority": {
+                                        "type": "string",
+                                        "enum": [
+                                            "low",
+                                            "normal",
+                                            "high",
+                                            "urgent"
+                                        ]
+                                    }
+                                },
+                                "additionalProperties": false
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "400": {
+                        "description": "\u041e\u0448\u0438\u0431\u043a\u0430 \u0432\u0430\u043b\u0438\u0434\u0430\u0446\u0438\u0438: { error, fields }"
+                    },
+                    "401": {
+                        "description": "\u041d\u0435\u0442 \u0438\u043b\u0438 \u0438\u0441\u0442\u0435\u043a\u043b\u0430 \u0430\u0432\u0442\u043e\u0440\u0438\u0437\u0430\u0446\u0438\u044f"
+                    },
+                    "403": {
+                        "description": "\u041d\u0435\u0442 \u043f\u0440\u0430\u0432\u0430"
+                    },
+                    "404": {
+                        "description": "\u041d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u043e (\u0432 \u0442\u043e\u043c \u0447\u0438\u0441\u043b\u0435 \u043f\u0440\u0438 \u043e\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0438\u0438 \u043f\u0440\u0430\u0432 \u2014 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u043e\u0432\u0430\u043d\u0438\u0435 \u0434\u0435\u043b\u0430 \u043d\u0435 \u0440\u0430\u0441\u043a\u0440\u044b\u0432\u0430\u0435\u0442\u0441\u044f)"
+                    },
+                    "429": {
+                        "description": "\u041f\u0440\u0435\u0432\u044b\u0448\u0435\u043d \u043b\u0438\u043c\u0438\u0442 \u043f\u043e\u043f\u044b\u0442\u043e\u043a"
+                    }
+                }
+            }
+        },
+        "/api/v1/staff/cases/{id}/assign": {
+            "post": {
+                "tags": [
+                    "\u0414\u0435\u043b\u0430"
+                ],
+                "summary": "\u041d\u0430\u0437\u043d\u0430\u0447\u0438\u0442\u044c \u043e\u0442\u0432\u0435\u0442\u0441\u0442\u0432\u0435\u043d\u043d\u043e\u0433\u043e (\u043c\u043e\u0434\u0435\u0440\u0430\u0442\u043e\u0440 \u0438\u043b\u0438 \u044e\u0440\u0438\u0441\u0442)",
+                "description": "\u041f\u0440\u0430\u0432\u043e: `case.assign`.",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "staffSession": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                                "type": "object",
+                                "properties": {
+                                    "userId": {
+                                        "anyOf": [
+                                            {
+                                                "type": "string",
+                                                "format": "uuid",
+                                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                            },
+                                            {
+                                                "type": "null"
+                                            }
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "userId"
+                                ],
+                                "additionalProperties": false
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "400": {
+                        "description": "\u041e\u0448\u0438\u0431\u043a\u0430 \u0432\u0430\u043b\u0438\u0434\u0430\u0446\u0438\u0438: { error, fields }"
+                    },
+                    "401": {
+                        "description": "\u041d\u0435\u0442 \u0438\u043b\u0438 \u0438\u0441\u0442\u0435\u043a\u043b\u0430 \u0430\u0432\u0442\u043e\u0440\u0438\u0437\u0430\u0446\u0438\u044f"
+                    },
+                    "403": {
+                        "description": "\u041d\u0435\u0442 \u043f\u0440\u0430\u0432\u0430"
+                    },
+                    "404": {
+                        "description": "\u041d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u043e (\u0432 \u0442\u043e\u043c \u0447\u0438\u0441\u043b\u0435 \u043f\u0440\u0438 \u043e\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0438\u0438 \u043f\u0440\u0430\u0432 \u2014 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u043e\u0432\u0430\u043d\u0438\u0435 \u0434\u0435\u043b\u0430 \u043d\u0435 \u0440\u0430\u0441\u043a\u0440\u044b\u0432\u0430\u0435\u0442\u0441\u044f)"
+                    },
+                    "429": {
+                        "description": "\u041f\u0440\u0435\u0432\u044b\u0448\u0435\u043d \u043b\u0438\u043c\u0438\u0442 \u043f\u043e\u043f\u044b\u0442\u043e\u043a"
+                    }
+                }
+            }
+        },
+        "/api/v1/staff/files/{id}": {
+            "get": {
+                "tags": [
+                    "\u0414\u043e\u043a\u0430\u0437\u0430\u0442\u0435\u043b\u044c\u0441\u0442\u0432\u0430"
+                ],
+                "summary": "\u041f\u043e\u043b\u0443\u0447\u0438\u0442\u044c \u0437\u0430\u0448\u0438\u0444\u0440\u043e\u0432\u0430\u043d\u043d\u044b\u0439 \u0444\u0430\u0439\u043b (\u043a\u0430\u0436\u0434\u044b\u0439 \u0434\u043e\u0441\u0442\u0443\u043f \u2014 \u0432 \u0436\u0443\u0440\u043d\u0430\u043b\u0435)",
+                "description": "\u041f\u0440\u0430\u0432\u043e: `case.content`.",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "staffSession": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "400": {
+                        "description": "\u041e\u0448\u0438\u0431\u043a\u0430 \u0432\u0430\u043b\u0438\u0434\u0430\u0446\u0438\u0438: { error, fields }"
+                    },
+                    "401": {
+                        "description": "\u041d\u0435\u0442 \u0438\u043b\u0438 \u0438\u0441\u0442\u0435\u043a\u043b\u0430 \u0430\u0432\u0442\u043e\u0440\u0438\u0437\u0430\u0446\u0438\u044f"
+                    },
+                    "403": {
+                        "description": "\u041d\u0435\u0442 \u043f\u0440\u0430\u0432\u0430"
+                    },
+                    "404": {
+                        "description": "\u041d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u043e (\u0432 \u0442\u043e\u043c \u0447\u0438\u0441\u043b\u0435 \u043f\u0440\u0438 \u043e\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0438\u0438 \u043f\u0440\u0430\u0432 \u2014 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u043e\u0432\u0430\u043d\u0438\u0435 \u0434\u0435\u043b\u0430 \u043d\u0435 \u0440\u0430\u0441\u043a\u0440\u044b\u0432\u0430\u0435\u0442\u0441\u044f)"
+                    },
+                    "429": {
+                        "description": "\u041f\u0440\u0435\u0432\u044b\u0448\u0435\u043d \u043b\u0438\u043c\u0438\u0442 \u043f\u043e\u043f\u044b\u0442\u043e\u043a"
+                    }
+                }
+            }
+        },
+        "/api/v1/staff/templates": {
+            "get": {
+                "tags": [
+                    "\u0428\u0430\u0431\u043b\u043e\u043d\u044b"
+                ],
+                "summary": "\u0428\u0430\u0431\u043b\u043e\u043d\u044b \u043e\u0442\u0432\u0435\u0442\u043e\u0432 KZ/RU",
+                "security": [
+                    {
+                        "staffSession": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "400": {
+                        "description": "\u041e\u0448\u0438\u0431\u043a\u0430 \u0432\u0430\u043b\u0438\u0434\u0430\u0446\u0438\u0438: { error, fields }"
+                    },
+                    "401": {
+                        "description": "\u041d\u0435\u0442 \u0438\u043b\u0438 \u0438\u0441\u0442\u0435\u043a\u043b\u0430 \u0430\u0432\u0442\u043e\u0440\u0438\u0437\u0430\u0446\u0438\u044f"
+                    },
+                    "403": {
+                        "description": "\u041d\u0435\u0442 \u043f\u0440\u0430\u0432\u0430"
+                    },
+                    "404": {
+                        "description": "\u041d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u043e (\u0432 \u0442\u043e\u043c \u0447\u0438\u0441\u043b\u0435 \u043f\u0440\u0438 \u043e\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0438\u0438 \u043f\u0440\u0430\u0432 \u2014 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u043e\u0432\u0430\u043d\u0438\u0435 \u0434\u0435\u043b\u0430 \u043d\u0435 \u0440\u0430\u0441\u043a\u0440\u044b\u0432\u0430\u0435\u0442\u0441\u044f)"
+                    },
+                    "429": {
+                        "description": "\u041f\u0440\u0435\u0432\u044b\u0448\u0435\u043d \u043b\u0438\u043c\u0438\u0442 \u043f\u043e\u043f\u044b\u0442\u043e\u043a"
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "\u0428\u0430\u0431\u043b\u043e\u043d\u044b"
+                ],
+                "summary": "\u0414\u043e\u0431\u0430\u0432\u0438\u0442\u044c \u0448\u0430\u0431\u043b\u043e\u043d",
+                "description": "\u041f\u0440\u0430\u0432\u043e: `templates.manage`.",
+                "security": [
+                    {
+                        "staffSession": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                                "type": "object",
+                                "properties": {
+                                    "title": {
+                                        "type": "string",
+                                        "minLength": 2,
+                                        "maxLength": 80
+                                    },
+                                    "bodyRu": {
+                                        "type": "string",
+                                        "minLength": 2,
+                                        "maxLength": 4000
+                                    },
+                                    "bodyKk": {
+                                        "type": "string",
+                                        "minLength": 2,
+                                        "maxLength": 4000
+                                    }
+                                },
+                                "required": [
+                                    "title",
+                                    "bodyRu",
+                                    "bodyKk"
+                                ],
+                                "additionalProperties": false
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "400": {
+                        "description": "\u041e\u0448\u0438\u0431\u043a\u0430 \u0432\u0430\u043b\u0438\u0434\u0430\u0446\u0438\u0438: { error, fields }"
+                    },
+                    "401": {
+                        "description": "\u041d\u0435\u0442 \u0438\u043b\u0438 \u0438\u0441\u0442\u0435\u043a\u043b\u0430 \u0430\u0432\u0442\u043e\u0440\u0438\u0437\u0430\u0446\u0438\u044f"
+                    },
+                    "403": {
+                        "description": "\u041d\u0435\u0442 \u043f\u0440\u0430\u0432\u0430"
+                    },
+                    "404": {
+                        "description": "\u041d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u043e (\u0432 \u0442\u043e\u043c \u0447\u0438\u0441\u043b\u0435 \u043f\u0440\u0438 \u043e\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0438\u0438 \u043f\u0440\u0430\u0432 \u2014 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u043e\u0432\u0430\u043d\u0438\u0435 \u0434\u0435\u043b\u0430 \u043d\u0435 \u0440\u0430\u0441\u043a\u0440\u044b\u0432\u0430\u0435\u0442\u0441\u044f)"
+                    },
+                    "429": {
+                        "description": "\u041f\u0440\u0435\u0432\u044b\u0448\u0435\u043d \u043b\u0438\u043c\u0438\u0442 \u043f\u043e\u043f\u044b\u0442\u043e\u043a"
+                    }
+                }
+            }
+        },
+        "/api/v1/staff/templates/{id}": {
+            "delete": {
+                "tags": [
+                    "\u0428\u0430\u0431\u043b\u043e\u043d\u044b"
+                ],
+                "summary": "\u0423\u0434\u0430\u043b\u0438\u0442\u044c \u0448\u0430\u0431\u043b\u043e\u043d",
+                "description": "\u041f\u0440\u0430\u0432\u043e: `templates.manage`.",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "staffSession": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "400": {
+                        "description": "\u041e\u0448\u0438\u0431\u043a\u0430 \u0432\u0430\u043b\u0438\u0434\u0430\u0446\u0438\u0438: { error, fields }"
+                    },
+                    "401": {
+                        "description": "\u041d\u0435\u0442 \u0438\u043b\u0438 \u0438\u0441\u0442\u0435\u043a\u043b\u0430 \u0430\u0432\u0442\u043e\u0440\u0438\u0437\u0430\u0446\u0438\u044f"
+                    },
+                    "403": {
+                        "description": "\u041d\u0435\u0442 \u043f\u0440\u0430\u0432\u0430"
+                    },
+                    "404": {
+                        "description": "\u041d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u043e (\u0432 \u0442\u043e\u043c \u0447\u0438\u0441\u043b\u0435 \u043f\u0440\u0438 \u043e\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0438\u0438 \u043f\u0440\u0430\u0432 \u2014 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u043e\u0432\u0430\u043d\u0438\u0435 \u0434\u0435\u043b\u0430 \u043d\u0435 \u0440\u0430\u0441\u043a\u0440\u044b\u0432\u0430\u0435\u0442\u0441\u044f)"
+                    },
+                    "429": {
+                        "description": "\u041f\u0440\u0435\u0432\u044b\u0448\u0435\u043d \u043b\u0438\u043c\u0438\u0442 \u043f\u043e\u043f\u044b\u0442\u043e\u043a"
+                    }
+                }
+            }
+        },
+        "/api/v1/staff/audit": {
+            "get": {
+                "tags": [
+                    "\u0416\u0443\u0440\u043d\u0430\u043b"
+                ],
+                "summary": "\u0416\u0443\u0440\u043d\u0430\u043b \u0434\u0435\u0439\u0441\u0442\u0432\u0438\u0439 \u0438 \u043f\u0440\u043e\u0432\u0435\u0440\u043a\u0430 \u0446\u0435\u043b\u043e\u0441\u0442\u043d\u043e\u0441\u0442\u0438 \u0446\u0435\u043f\u043e\u0447\u043a\u0438",
+                "description": "\u041f\u0440\u0430\u0432\u043e: `audit.read`.",
+                "security": [
+                    {
+                        "staffSession": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "400": {
+                        "description": "\u041e\u0448\u0438\u0431\u043a\u0430 \u0432\u0430\u043b\u0438\u0434\u0430\u0446\u0438\u0438: { error, fields }"
+                    },
+                    "401": {
+                        "description": "\u041d\u0435\u0442 \u0438\u043b\u0438 \u0438\u0441\u0442\u0435\u043a\u043b\u0430 \u0430\u0432\u0442\u043e\u0440\u0438\u0437\u0430\u0446\u0438\u044f"
+                    },
+                    "403": {
+                        "description": "\u041d\u0435\u0442 \u043f\u0440\u0430\u0432\u0430"
+                    },
+                    "404": {
+                        "description": "\u041d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u043e (\u0432 \u0442\u043e\u043c \u0447\u0438\u0441\u043b\u0435 \u043f\u0440\u0438 \u043e\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0438\u0438 \u043f\u0440\u0430\u0432 \u2014 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u043e\u0432\u0430\u043d\u0438\u0435 \u0434\u0435\u043b\u0430 \u043d\u0435 \u0440\u0430\u0441\u043a\u0440\u044b\u0432\u0430\u0435\u0442\u0441\u044f)"
+                    },
+                    "429": {
+                        "description": "\u041f\u0440\u0435\u0432\u044b\u0448\u0435\u043d \u043b\u0438\u043c\u0438\u0442 \u043f\u043e\u043f\u044b\u0442\u043e\u043a"
+                    }
+                }
+            }
+        },
+        "/api/v1/staff/stats": {
+            "get": {
+                "tags": [
+                    "\u0416\u0443\u0440\u043d\u0430\u043b"
+                ],
+                "summary": "\u0412\u043d\u0443\u0442\u0440\u0435\u043d\u043d\u044f\u044f \u0441\u0442\u0430\u0442\u0438\u0441\u0442\u0438\u043a\u0430 \u043e\u0447\u0435\u0440\u0435\u0434\u0438 \u0438 SLA",
+                "description": "\u041f\u0440\u0430\u0432\u043e: `stats.read`.",
+                "security": [
+                    {
+                        "staffSession": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "400": {
+                        "description": "\u041e\u0448\u0438\u0431\u043a\u0430 \u0432\u0430\u043b\u0438\u0434\u0430\u0446\u0438\u0438: { error, fields }"
+                    },
+                    "401": {
+                        "description": "\u041d\u0435\u0442 \u0438\u043b\u0438 \u0438\u0441\u0442\u0435\u043a\u043b\u0430 \u0430\u0432\u0442\u043e\u0440\u0438\u0437\u0430\u0446\u0438\u044f"
+                    },
+                    "403": {
+                        "description": "\u041d\u0435\u0442 \u043f\u0440\u0430\u0432\u0430"
+                    },
+                    "404": {
+                        "description": "\u041d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u043e (\u0432 \u0442\u043e\u043c \u0447\u0438\u0441\u043b\u0435 \u043f\u0440\u0438 \u043e\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0438\u0438 \u043f\u0440\u0430\u0432 \u2014 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u043e\u0432\u0430\u043d\u0438\u0435 \u0434\u0435\u043b\u0430 \u043d\u0435 \u0440\u0430\u0441\u043a\u0440\u044b\u0432\u0430\u0435\u0442\u0441\u044f)"
+                    },
+                    "429": {
+                        "description": "\u041f\u0440\u0435\u0432\u044b\u0448\u0435\u043d \u043b\u0438\u043c\u0438\u0442 \u043f\u043e\u043f\u044b\u0442\u043e\u043a"
+                    }
+                }
+            }
+        },
+        "/api/v1/staff/cases/{id}/transfers": {
+            "post": {
+                "tags": [
+                    "\u041f\u0435\u0440\u0435\u0434\u0430\u0447\u0430"
+                ],
+                "summary": "\u041f\u043e\u0434\u0433\u043e\u0442\u043e\u0432\u0438\u0442\u044c \u043f\u0430\u043a\u0435\u0442 \u043f\u0435\u0440\u0435\u0434\u0430\u0447\u0438 \u0438 \u0437\u0430\u043f\u0440\u043e\u0441\u0438\u0442\u044c \u043e\u0434\u043e\u0431\u0440\u0435\u043d\u0438\u0435 \u0432\u0442\u043e\u0440\u043e\u0433\u043e \u0441\u043e\u0442\u0440\u0443\u0434\u043d\u0438\u043a\u0430",
+                "description": "\u041f\u0440\u0430\u0432\u043e: `transfer.prepare`.",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "staffSession": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                                "type": "object",
+                                "properties": {
+                                    "recipient": {
+                                        "type": "string",
+                                        "minLength": 3,
+                                        "maxLength": 200
+                                    },
+                                    "channel": {
+                                        "type": "string",
+                                        "pattern": "^[a-z_]{2,40}$"
+                                    },
+                                    "packageSha256": {
+                                        "type": "string",
+                                        "pattern": "^[0-9a-f]{64}$"
+                                    },
+                                    "manifest": {
+                                        "type": "object",
+                                        "properties": {
+                                            "files": {
+                                                "maxItems": 60,
+                                                "type": "array",
+                                                "items": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string",
+                                                            "format": "uuid",
+                                                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                                        },
+                                                        "sha256": {
+                                                            "type": "string",
+                                                            "pattern": "^[0-9a-f]{64}$"
+                                                        },
+                                                        "mime": {
+                                                            "type": "string",
+                                                            "maxLength": 100
+                                                        },
+                                                        "size": {
+                                                            "type": "integer",
+                                                            "minimum": -9007199254740991,
+                                                            "maximum": 9007199254740991
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "sha256",
+                                                        "mime",
+                                                        "size"
+                                                    ],
+                                                    "additionalProperties": false
+                                                }
+                                            },
+                                            "includesInternalNotes": {
+                                                "type": "boolean",
+                                                "const": false
+                                            },
+                                            "includesContacts": {
+                                                "type": "boolean",
+                                                "const": false
+                                            },
+                                            "normalizedFilesNotice": {
+                                                "type": "boolean",
+                                                "const": true
+                                            }
+                                        },
+                                        "required": [
+                                            "files",
+                                            "includesInternalNotes",
+                                            "includesContacts",
+                                            "normalizedFilesNotice"
+                                        ],
+                                        "additionalProperties": false
+                                    },
+                                    "leakCheck": {
+                                        "type": "boolean",
+                                        "const": true
+                                    },
+                                    "packageCt": {
+                                        "type": "string",
+                                        "maxLength": 14000000,
+                                        "pattern": "^[A-Za-z0-9+/=]+$"
+                                    },
+                                    "keySealed": {
+                                        "type": "string",
+                                        "minLength": 40,
+                                        "maxLength": 400,
+                                        "pattern": "^[A-Za-z0-9+/=]+$"
+                                    },
+                                    "iv": {
+                                        "type": "string",
+                                        "maxLength": 40,
+                                        "pattern": "^[A-Za-z0-9+/=]+$"
+                                    }
+                                },
+                                "required": [
+                                    "recipient",
+                                    "channel",
+                                    "packageSha256",
+                                    "manifest",
+                                    "leakCheck",
+                                    "packageCt",
+                                    "keySealed",
+                                    "iv"
+                                ],
+                                "additionalProperties": false
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "400": {
+                        "description": "\u041e\u0448\u0438\u0431\u043a\u0430 \u0432\u0430\u043b\u0438\u0434\u0430\u0446\u0438\u0438: { error, fields }"
+                    },
+                    "401": {
+                        "description": "\u041d\u0435\u0442 \u0438\u043b\u0438 \u0438\u0441\u0442\u0435\u043a\u043b\u0430 \u0430\u0432\u0442\u043e\u0440\u0438\u0437\u0430\u0446\u0438\u044f"
+                    },
+                    "403": {
+                        "description": "\u041d\u0435\u0442 \u043f\u0440\u0430\u0432\u0430"
+                    },
+                    "404": {
+                        "description": "\u041d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u043e (\u0432 \u0442\u043e\u043c \u0447\u0438\u0441\u043b\u0435 \u043f\u0440\u0438 \u043e\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0438\u0438 \u043f\u0440\u0430\u0432 \u2014 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u043e\u0432\u0430\u043d\u0438\u0435 \u0434\u0435\u043b\u0430 \u043d\u0435 \u0440\u0430\u0441\u043a\u0440\u044b\u0432\u0430\u0435\u0442\u0441\u044f)"
+                    },
+                    "429": {
+                        "description": "\u041f\u0440\u0435\u0432\u044b\u0448\u0435\u043d \u043b\u0438\u043c\u0438\u0442 \u043f\u043e\u043f\u044b\u0442\u043e\u043a"
+                    }
+                }
+            }
+        },
+        "/api/v1/staff/transfers/{id}/package": {
+            "get": {
+                "tags": [
+                    "\u041f\u0435\u0440\u0435\u0434\u0430\u0447\u0430"
+                ],
+                "summary": "\u0417\u0430\u0448\u0438\u0444\u0440\u043e\u0432\u0430\u043d\u043d\u044b\u0439 PDF-\u043f\u0430\u043a\u0435\u0442 \u0434\u043b\u044f \u043f\u0440\u0435\u0434\u043f\u0440\u043e\u0441\u043c\u043e\u0442\u0440\u0430",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "staffSession": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "400": {
+                        "description": "\u041e\u0448\u0438\u0431\u043a\u0430 \u0432\u0430\u043b\u0438\u0434\u0430\u0446\u0438\u0438: { error, fields }"
+                    },
+                    "401": {
+                        "description": "\u041d\u0435\u0442 \u0438\u043b\u0438 \u0438\u0441\u0442\u0435\u043a\u043b\u0430 \u0430\u0432\u0442\u043e\u0440\u0438\u0437\u0430\u0446\u0438\u044f"
+                    },
+                    "403": {
+                        "description": "\u041d\u0435\u0442 \u043f\u0440\u0430\u0432\u0430"
+                    },
+                    "404": {
+                        "description": "\u041d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u043e (\u0432 \u0442\u043e\u043c \u0447\u0438\u0441\u043b\u0435 \u043f\u0440\u0438 \u043e\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0438\u0438 \u043f\u0440\u0430\u0432 \u2014 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u043e\u0432\u0430\u043d\u0438\u0435 \u0434\u0435\u043b\u0430 \u043d\u0435 \u0440\u0430\u0441\u043a\u0440\u044b\u0432\u0430\u0435\u0442\u0441\u044f)"
+                    },
+                    "429": {
+                        "description": "\u041f\u0440\u0435\u0432\u044b\u0448\u0435\u043d \u043b\u0438\u043c\u0438\u0442 \u043f\u043e\u043f\u044b\u0442\u043e\u043a"
+                    }
+                }
+            }
+        },
+        "/api/v1/staff/approvals": {
+            "get": {
+                "tags": [
+                    "\u0421\u043e\u0433\u043b\u0430\u0441\u043e\u0432\u0430\u043d\u0438\u044f"
+                ],
+                "summary": "\u041e\u0436\u0438\u0434\u0430\u044e\u0449\u0438\u0435 \u0441\u043e\u0433\u043b\u0430\u0441\u043e\u0432\u0430\u043d\u0438\u044f, \u0434\u043e\u0441\u0442\u0443\u043f\u043d\u044b\u0435 \u0442\u0435\u043a\u0443\u0449\u0435\u0439 \u0440\u043e\u043b\u0438, \u0438 \u0441\u043e\u0431\u0441\u0442\u0432\u0435\u043d\u043d\u044b\u0435 \u0437\u0430\u043f\u0440\u043e\u0441\u044b",
+                "security": [
+                    {
+                        "staffSession": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "400": {
+                        "description": "\u041e\u0448\u0438\u0431\u043a\u0430 \u0432\u0430\u043b\u0438\u0434\u0430\u0446\u0438\u0438: { error, fields }"
+                    },
+                    "401": {
+                        "description": "\u041d\u0435\u0442 \u0438\u043b\u0438 \u0438\u0441\u0442\u0435\u043a\u043b\u0430 \u0430\u0432\u0442\u043e\u0440\u0438\u0437\u0430\u0446\u0438\u044f"
+                    },
+                    "403": {
+                        "description": "\u041d\u0435\u0442 \u043f\u0440\u0430\u0432\u0430"
+                    },
+                    "404": {
+                        "description": "\u041d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u043e (\u0432 \u0442\u043e\u043c \u0447\u0438\u0441\u043b\u0435 \u043f\u0440\u0438 \u043e\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0438\u0438 \u043f\u0440\u0430\u0432 \u2014 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u043e\u0432\u0430\u043d\u0438\u0435 \u0434\u0435\u043b\u0430 \u043d\u0435 \u0440\u0430\u0441\u043a\u0440\u044b\u0432\u0430\u0435\u0442\u0441\u044f)"
+                    },
+                    "429": {
+                        "description": "\u041f\u0440\u0435\u0432\u044b\u0448\u0435\u043d \u043b\u0438\u043c\u0438\u0442 \u043f\u043e\u043f\u044b\u0442\u043e\u043a"
+                    }
+                }
+            }
+        },
+        "/api/v1/staff/approvals/{id}/decide": {
+            "post": {
+                "tags": [
+                    "\u0421\u043e\u0433\u043b\u0430\u0441\u043e\u0432\u0430\u043d\u0438\u044f"
+                ],
+                "summary": "\u041e\u0434\u043e\u0431\u0440\u0438\u0442\u044c \u0438\u043b\u0438 \u043e\u0442\u043a\u043b\u043e\u043d\u0438\u0442\u044c (\u043d\u0435 \u0441\u0432\u043e\u0439 \u0437\u0430\u043f\u0440\u043e\u0441; step-up)",
+                "description": "\u0422\u0440\u0435\u0431\u0443\u0435\u0442\u0441\u044f \u043f\u043e\u0432\u0442\u043e\u0440\u043d\u043e\u0435 \u043f\u043e\u0434\u0442\u0432\u0435\u0440\u0436\u0434\u0435\u043d\u0438\u0435 (step-up) \u043d\u0435 \u0441\u0442\u0430\u0440\u0448\u0435 5 \u043c\u0438\u043d\u0443\u0442.",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "staffSession": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                                "type": "object",
+                                "properties": {
+                                    "decision": {
+                                        "type": "string",
+                                        "enum": [
+                                            "approve",
+                                            "reject"
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "decision"
+                                ],
+                                "additionalProperties": false
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "400": {
+                        "description": "\u041e\u0448\u0438\u0431\u043a\u0430 \u0432\u0430\u043b\u0438\u0434\u0430\u0446\u0438\u0438: { error, fields }"
+                    },
+                    "401": {
+                        "description": "\u041d\u0435\u0442 \u0438\u043b\u0438 \u0438\u0441\u0442\u0435\u043a\u043b\u0430 \u0430\u0432\u0442\u043e\u0440\u0438\u0437\u0430\u0446\u0438\u044f"
+                    },
+                    "403": {
+                        "description": "\u041d\u0435\u0442 \u043f\u0440\u0430\u0432\u0430"
+                    },
+                    "404": {
+                        "description": "\u041d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u043e (\u0432 \u0442\u043e\u043c \u0447\u0438\u0441\u043b\u0435 \u043f\u0440\u0438 \u043e\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0438\u0438 \u043f\u0440\u0430\u0432 \u2014 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u043e\u0432\u0430\u043d\u0438\u0435 \u0434\u0435\u043b\u0430 \u043d\u0435 \u0440\u0430\u0441\u043a\u0440\u044b\u0432\u0430\u0435\u0442\u0441\u044f)"
+                    },
+                    "429": {
+                        "description": "\u041f\u0440\u0435\u0432\u044b\u0448\u0435\u043d \u043b\u0438\u043c\u0438\u0442 \u043f\u043e\u043f\u044b\u0442\u043e\u043a"
+                    }
+                }
+            }
+        },
+        "/api/v1/staff/transfers/{id}/sent": {
+            "post": {
+                "tags": [
+                    "\u041f\u0435\u0440\u0435\u0434\u0430\u0447\u0430"
+                ],
+                "summary": "\u0417\u0430\u0444\u0438\u043a\u0441\u0438\u0440\u043e\u0432\u0430\u0442\u044c \u0444\u0430\u043a\u0442 \u043f\u0435\u0440\u0435\u0434\u0430\u0447\u0438 \u2192 \u0441\u0442\u0430\u0442\u0443\u0441 \u00ab\u041f\u0435\u0440\u0435\u0434\u0430\u043d\u043e\u00bb",
+                "description": "\u041f\u0440\u0430\u0432\u043e: `transfer.record`. \u0422\u0440\u0435\u0431\u0443\u0435\u0442\u0441\u044f \u043f\u043e\u0432\u0442\u043e\u0440\u043d\u043e\u0435 \u043f\u043e\u0434\u0442\u0432\u0435\u0440\u0436\u0434\u0435\u043d\u0438\u0435 (step-up) \u043d\u0435 \u0441\u0442\u0430\u0440\u0448\u0435 5 \u043c\u0438\u043d\u0443\u0442.",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "staffSession": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                                "type": "object",
+                                "properties": {
+                                    "sentOn": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                    },
+                                    "outgoingRef": {
+                                        "type": "string",
+                                        "maxLength": 100
+                                    },
+                                    "ctOrg": {
+                                        "type": "string",
+                                        "minLength": 40,
+                                        "maxLength": 40000,
+                                        "pattern": "^[A-Za-z0-9+/=]+$"
+                                    },
+                                    "ctReporter": {
+                                        "type": "string",
+                                        "minLength": 40,
+                                        "maxLength": 40000,
+                                        "pattern": "^[A-Za-z0-9+/=]+$"
+                                    }
+                                },
+                                "required": [
+                                    "sentOn",
+                                    "ctOrg",
+                                    "ctReporter"
+                                ],
+                                "additionalProperties": false
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "400": {
+                        "description": "\u041e\u0448\u0438\u0431\u043a\u0430 \u0432\u0430\u043b\u0438\u0434\u0430\u0446\u0438\u0438: { error, fields }"
+                    },
+                    "401": {
+                        "description": "\u041d\u0435\u0442 \u0438\u043b\u0438 \u0438\u0441\u0442\u0435\u043a\u043b\u0430 \u0430\u0432\u0442\u043e\u0440\u0438\u0437\u0430\u0446\u0438\u044f"
+                    },
+                    "403": {
+                        "description": "\u041d\u0435\u0442 \u043f\u0440\u0430\u0432\u0430"
+                    },
+                    "404": {
+                        "description": "\u041d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u043e (\u0432 \u0442\u043e\u043c \u0447\u0438\u0441\u043b\u0435 \u043f\u0440\u0438 \u043e\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0438\u0438 \u043f\u0440\u0430\u0432 \u2014 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u043e\u0432\u0430\u043d\u0438\u0435 \u0434\u0435\u043b\u0430 \u043d\u0435 \u0440\u0430\u0441\u043a\u0440\u044b\u0432\u0430\u0435\u0442\u0441\u044f)"
+                    },
+                    "429": {
+                        "description": "\u041f\u0440\u0435\u0432\u044b\u0448\u0435\u043d \u043b\u0438\u043c\u0438\u0442 \u043f\u043e\u043f\u044b\u0442\u043e\u043a"
+                    }
+                }
+            }
+        },
+        "/api/v1/staff/transfers/{id}/cancel": {
+            "post": {
+                "tags": [
+                    "\u041f\u0435\u0440\u0435\u0434\u0430\u0447\u0430"
+                ],
+                "summary": "\u041e\u0442\u043c\u0435\u043d\u0438\u0442\u044c \u043f\u043e\u0434\u0433\u043e\u0442\u043e\u0432\u043b\u0435\u043d\u043d\u0443\u044e \u043f\u0435\u0440\u0435\u0434\u0430\u0447\u0443",
+                "description": "\u041f\u0440\u0430\u0432\u043e: `transfer.prepare`.",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "staffSession": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "400": {
+                        "description": "\u041e\u0448\u0438\u0431\u043a\u0430 \u0432\u0430\u043b\u0438\u0434\u0430\u0446\u0438\u0438: { error, fields }"
+                    },
+                    "401": {
+                        "description": "\u041d\u0435\u0442 \u0438\u043b\u0438 \u0438\u0441\u0442\u0435\u043a\u043b\u0430 \u0430\u0432\u0442\u043e\u0440\u0438\u0437\u0430\u0446\u0438\u044f"
+                    },
+                    "403": {
+                        "description": "\u041d\u0435\u0442 \u043f\u0440\u0430\u0432\u0430"
+                    },
+                    "404": {
+                        "description": "\u041d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u043e (\u0432 \u0442\u043e\u043c \u0447\u0438\u0441\u043b\u0435 \u043f\u0440\u0438 \u043e\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0438\u0438 \u043f\u0440\u0430\u0432 \u2014 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u043e\u0432\u0430\u043d\u0438\u0435 \u0434\u0435\u043b\u0430 \u043d\u0435 \u0440\u0430\u0441\u043a\u0440\u044b\u0432\u0430\u0435\u0442\u0441\u044f)"
+                    },
+                    "429": {
+                        "description": "\u041f\u0440\u0435\u0432\u044b\u0448\u0435\u043d \u043b\u0438\u043c\u0438\u0442 \u043f\u043e\u043f\u044b\u0442\u043e\u043a"
+                    }
+                }
+            }
+        },
+        "/api/v1/staff/cases/{id}/vault/request": {
+            "post": {
+                "tags": [
+                    "\u0425\u0440\u0430\u043d\u0438\u043b\u0438\u0449\u0435 \u043a\u043e\u043d\u0442\u0430\u043a\u0442\u043e\u0432"
+                ],
+                "summary": "\u0417\u0430\u043f\u0440\u043e\u0441\u0438\u0442\u044c \u0434\u043e\u0441\u0442\u0443\u043f \u043a \u043a\u043e\u043d\u0442\u0430\u043a\u0442\u0443 \u0437\u0430\u044f\u0432\u0438\u0442\u0435\u043b\u044f (\u043e\u0434\u043e\u0431\u0440\u044f\u0435\u0442 \u0430\u0443\u0434\u0438\u0442\u043e\u0440)",
+                "description": "\u041f\u0440\u0430\u0432\u043e: `vault.request`.",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "staffSession": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                                "type": "object",
+                                "properties": {
+                                    "reasonCode": {
+                                        "type": "string",
+                                        "enum": [
+                                            "clarify_with_reporter",
+                                            "protection_measures",
+                                            "authority_request"
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "reasonCode"
+                                ],
+                                "additionalProperties": false
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "400": {
+                        "description": "\u041e\u0448\u0438\u0431\u043a\u0430 \u0432\u0430\u043b\u0438\u0434\u0430\u0446\u0438\u0438: { error, fields }"
+                    },
+                    "401": {
+                        "description": "\u041d\u0435\u0442 \u0438\u043b\u0438 \u0438\u0441\u0442\u0435\u043a\u043b\u0430 \u0430\u0432\u0442\u043e\u0440\u0438\u0437\u0430\u0446\u0438\u044f"
+                    },
+                    "403": {
+                        "description": "\u041d\u0435\u0442 \u043f\u0440\u0430\u0432\u0430"
+                    },
+                    "404": {
+                        "description": "\u041d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u043e (\u0432 \u0442\u043e\u043c \u0447\u0438\u0441\u043b\u0435 \u043f\u0440\u0438 \u043e\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0438\u0438 \u043f\u0440\u0430\u0432 \u2014 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u043e\u0432\u0430\u043d\u0438\u0435 \u0434\u0435\u043b\u0430 \u043d\u0435 \u0440\u0430\u0441\u043a\u0440\u044b\u0432\u0430\u0435\u0442\u0441\u044f)"
+                    },
+                    "429": {
+                        "description": "\u041f\u0440\u0435\u0432\u044b\u0448\u0435\u043d \u043b\u0438\u043c\u0438\u0442 \u043f\u043e\u043f\u044b\u0442\u043e\u043a"
+                    }
+                }
+            }
+        },
+        "/api/v1/staff/cases/{id}/vault": {
+            "get": {
+                "tags": [
+                    "\u0425\u0440\u0430\u043d\u0438\u043b\u0438\u0449\u0435 \u043a\u043e\u043d\u0442\u0430\u043a\u0442\u043e\u0432"
+                ],
+                "summary": "\u041f\u043e\u043b\u0443\u0447\u0438\u0442\u044c \u0437\u0430\u0448\u0438\u0444\u0440\u043e\u0432\u0430\u043d\u043d\u044b\u0439 \u043a\u043e\u043d\u0442\u0430\u043a\u0442 (\u0442\u043e\u043b\u044c\u043a\u043e \u043f\u043e\u0441\u043b\u0435 \u043e\u0434\u043e\u0431\u0440\u0435\u043d\u0438\u044f, 30 \u043c\u0438\u043d\u0443\u0442)",
+                "description": "\u041f\u0440\u0430\u0432\u043e: `vault.request`.",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "staffSession": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "400": {
+                        "description": "\u041e\u0448\u0438\u0431\u043a\u0430 \u0432\u0430\u043b\u0438\u0434\u0430\u0446\u0438\u0438: { error, fields }"
+                    },
+                    "401": {
+                        "description": "\u041d\u0435\u0442 \u0438\u043b\u0438 \u0438\u0441\u0442\u0435\u043a\u043b\u0430 \u0430\u0432\u0442\u043e\u0440\u0438\u0437\u0430\u0446\u0438\u044f"
+                    },
+                    "403": {
+                        "description": "\u041d\u0435\u0442 \u043f\u0440\u0430\u0432\u0430"
+                    },
+                    "404": {
+                        "description": "\u041d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u043e (\u0432 \u0442\u043e\u043c \u0447\u0438\u0441\u043b\u0435 \u043f\u0440\u0438 \u043e\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0438\u0438 \u043f\u0440\u0430\u0432 \u2014 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u043e\u0432\u0430\u043d\u0438\u0435 \u0434\u0435\u043b\u0430 \u043d\u0435 \u0440\u0430\u0441\u043a\u0440\u044b\u0432\u0430\u0435\u0442\u0441\u044f)"
+                    },
+                    "429": {
+                        "description": "\u041f\u0440\u0435\u0432\u044b\u0448\u0435\u043d \u043b\u0438\u043c\u0438\u0442 \u043f\u043e\u043f\u044b\u0442\u043e\u043a"
+                    }
+                }
+            }
+        },
+        "/api/v1/staff/cases/{id}/holds": {
+            "post": {
+                "tags": [
+                    "\u0425\u0440\u0430\u043d\u0435\u043d\u0438\u0435 \u0438 \u0443\u0434\u0430\u043b\u0435\u043d\u0438\u0435"
+                ],
+                "summary": "\u041f\u043e\u0441\u0442\u0430\u0432\u0438\u0442\u044c legal hold (\u0443\u0434\u0430\u043b\u0435\u043d\u0438\u0435 \u0438 \u0438\u0441\u0442\u0435\u0447\u0435\u043d\u0438\u0435 \u0441\u0440\u043e\u043a\u0430 \u0431\u043b\u043e\u043a\u0438\u0440\u0443\u044e\u0442\u0441\u044f)",
+                "description": "\u041f\u0440\u0430\u0432\u043e: `hold.manage`.",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "staffSession": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                                "type": "object",
+                                "properties": {
+                                    "reasonCode": {
+                                        "type": "string",
+                                        "enum": [
+                                            "authority_request",
+                                            "pending_transfer",
+                                            "litigation",
+                                            "other"
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "reasonCode"
+                                ],
+                                "additionalProperties": false
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "400": {
+                        "description": "\u041e\u0448\u0438\u0431\u043a\u0430 \u0432\u0430\u043b\u0438\u0434\u0430\u0446\u0438\u0438: { error, fields }"
+                    },
+                    "401": {
+                        "description": "\u041d\u0435\u0442 \u0438\u043b\u0438 \u0438\u0441\u0442\u0435\u043a\u043b\u0430 \u0430\u0432\u0442\u043e\u0440\u0438\u0437\u0430\u0446\u0438\u044f"
+                    },
+                    "403": {
+                        "description": "\u041d\u0435\u0442 \u043f\u0440\u0430\u0432\u0430"
+                    },
+                    "404": {
+                        "description": "\u041d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u043e (\u0432 \u0442\u043e\u043c \u0447\u0438\u0441\u043b\u0435 \u043f\u0440\u0438 \u043e\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0438\u0438 \u043f\u0440\u0430\u0432 \u2014 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u043e\u0432\u0430\u043d\u0438\u0435 \u0434\u0435\u043b\u0430 \u043d\u0435 \u0440\u0430\u0441\u043a\u0440\u044b\u0432\u0430\u0435\u0442\u0441\u044f)"
+                    },
+                    "429": {
+                        "description": "\u041f\u0440\u0435\u0432\u044b\u0448\u0435\u043d \u043b\u0438\u043c\u0438\u0442 \u043f\u043e\u043f\u044b\u0442\u043e\u043a"
+                    }
+                }
+            }
+        },
+        "/api/v1/staff/holds/{id}/release": {
+            "post": {
+                "tags": [
+                    "\u0425\u0440\u0430\u043d\u0435\u043d\u0438\u0435 \u0438 \u0443\u0434\u0430\u043b\u0435\u043d\u0438\u0435"
+                ],
+                "summary": "\u0421\u043d\u044f\u0442\u044c legal hold",
+                "description": "\u041f\u0440\u0430\u0432\u043e: `hold.manage`. \u0422\u0440\u0435\u0431\u0443\u0435\u0442\u0441\u044f \u043f\u043e\u0432\u0442\u043e\u0440\u043d\u043e\u0435 \u043f\u043e\u0434\u0442\u0432\u0435\u0440\u0436\u0434\u0435\u043d\u0438\u0435 (step-up) \u043d\u0435 \u0441\u0442\u0430\u0440\u0448\u0435 5 \u043c\u0438\u043d\u0443\u0442.",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "staffSession": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "400": {
+                        "description": "\u041e\u0448\u0438\u0431\u043a\u0430 \u0432\u0430\u043b\u0438\u0434\u0430\u0446\u0438\u0438: { error, fields }"
+                    },
+                    "401": {
+                        "description": "\u041d\u0435\u0442 \u0438\u043b\u0438 \u0438\u0441\u0442\u0435\u043a\u043b\u0430 \u0430\u0432\u0442\u043e\u0440\u0438\u0437\u0430\u0446\u0438\u044f"
+                    },
+                    "403": {
+                        "description": "\u041d\u0435\u0442 \u043f\u0440\u0430\u0432\u0430"
+                    },
+                    "404": {
+                        "description": "\u041d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u043e (\u0432 \u0442\u043e\u043c \u0447\u0438\u0441\u043b\u0435 \u043f\u0440\u0438 \u043e\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0438\u0438 \u043f\u0440\u0430\u0432 \u2014 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u043e\u0432\u0430\u043d\u0438\u0435 \u0434\u0435\u043b\u0430 \u043d\u0435 \u0440\u0430\u0441\u043a\u0440\u044b\u0432\u0430\u0435\u0442\u0441\u044f)"
+                    },
+                    "429": {
+                        "description": "\u041f\u0440\u0435\u0432\u044b\u0448\u0435\u043d \u043b\u0438\u043c\u0438\u0442 \u043f\u043e\u043f\u044b\u0442\u043e\u043a"
+                    }
+                }
+            }
+        },
+        "/api/v1/staff/deletions": {
+            "get": {
+                "tags": [
+                    "\u0425\u0440\u0430\u043d\u0435\u043d\u0438\u0435 \u0438 \u0443\u0434\u0430\u043b\u0435\u043d\u0438\u0435"
+                ],
+                "summary": "\u0417\u0430\u043f\u0440\u043e\u0441\u044b \u043d\u0430 \u0443\u0434\u0430\u043b\u0435\u043d\u0438\u0435",
+                "description": "\u041f\u0440\u0430\u0432\u043e: `deletion.decide`.",
+                "security": [
+                    {
+                        "staffSession": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "400": {
+                        "description": "\u041e\u0448\u0438\u0431\u043a\u0430 \u0432\u0430\u043b\u0438\u0434\u0430\u0446\u0438\u0438: { error, fields }"
+                    },
+                    "401": {
+                        "description": "\u041d\u0435\u0442 \u0438\u043b\u0438 \u0438\u0441\u0442\u0435\u043a\u043b\u0430 \u0430\u0432\u0442\u043e\u0440\u0438\u0437\u0430\u0446\u0438\u044f"
+                    },
+                    "403": {
+                        "description": "\u041d\u0435\u0442 \u043f\u0440\u0430\u0432\u0430"
+                    },
+                    "404": {
+                        "description": "\u041d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u043e (\u0432 \u0442\u043e\u043c \u0447\u0438\u0441\u043b\u0435 \u043f\u0440\u0438 \u043e\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0438\u0438 \u043f\u0440\u0430\u0432 \u2014 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u043e\u0432\u0430\u043d\u0438\u0435 \u0434\u0435\u043b\u0430 \u043d\u0435 \u0440\u0430\u0441\u043a\u0440\u044b\u0432\u0430\u0435\u0442\u0441\u044f)"
+                    },
+                    "429": {
+                        "description": "\u041f\u0440\u0435\u0432\u044b\u0448\u0435\u043d \u043b\u0438\u043c\u0438\u0442 \u043f\u043e\u043f\u044b\u0442\u043e\u043a"
+                    }
+                }
+            }
+        },
+        "/api/v1/staff/deletions/{id}/decide": {
+            "post": {
+                "tags": [
+                    "\u0425\u0440\u0430\u043d\u0435\u043d\u0438\u0435 \u0438 \u0443\u0434\u0430\u043b\u0435\u043d\u0438\u0435"
+                ],
+                "summary": "\u0418\u0441\u043f\u043e\u043b\u043d\u0438\u0442\u044c \u0438\u043b\u0438 \u043c\u043e\u0442\u0438\u0432\u0438\u0440\u043e\u0432\u0430\u043d\u043d\u043e \u043e\u0442\u043a\u0430\u0437\u0430\u0442\u044c (step-up)",
+                "description": "\u041f\u0440\u0430\u0432\u043e: `deletion.decide`. \u0422\u0440\u0435\u0431\u0443\u0435\u0442\u0441\u044f \u043f\u043e\u0432\u0442\u043e\u0440\u043d\u043e\u0435 \u043f\u043e\u0434\u0442\u0432\u0435\u0440\u0436\u0434\u0435\u043d\u0438\u0435 (step-up) \u043d\u0435 \u0441\u0442\u0430\u0440\u0448\u0435 5 \u043c\u0438\u043d\u0443\u0442.",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "staffSession": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                                "type": "object",
+                                "properties": {
+                                    "decision": {
+                                        "type": "string",
+                                        "enum": [
+                                            "complete",
+                                            "refuse"
+                                        ]
+                                    },
+                                    "refuseCode": {
+                                        "type": "string",
+                                        "enum": [
+                                            "legal_hold",
+                                            "transferred_legal_basis",
+                                            "other"
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "decision"
+                                ],
+                                "additionalProperties": false
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "400": {
+                        "description": "\u041e\u0448\u0438\u0431\u043a\u0430 \u0432\u0430\u043b\u0438\u0434\u0430\u0446\u0438\u0438: { error, fields }"
+                    },
+                    "401": {
+                        "description": "\u041d\u0435\u0442 \u0438\u043b\u0438 \u0438\u0441\u0442\u0435\u043a\u043b\u0430 \u0430\u0432\u0442\u043e\u0440\u0438\u0437\u0430\u0446\u0438\u044f"
+                    },
+                    "403": {
+                        "description": "\u041d\u0435\u0442 \u043f\u0440\u0430\u0432\u0430"
+                    },
+                    "404": {
+                        "description": "\u041d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d\u043e (\u0432 \u0442\u043e\u043c \u0447\u0438\u0441\u043b\u0435 \u043f\u0440\u0438 \u043e\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0438\u0438 \u043f\u0440\u0430\u0432 \u2014 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u043e\u0432\u0430\u043d\u0438\u0435 \u0434\u0435\u043b\u0430 \u043d\u0435 \u0440\u0430\u0441\u043a\u0440\u044b\u0432\u0430\u0435\u0442\u0441\u044f)"
+                    },
+                    "429": {
+                        "description": "\u041f\u0440\u0435\u0432\u044b\u0448\u0435\u043d \u043b\u0438\u043c\u0438\u0442 \u043f\u043e\u043f\u044b\u0442\u043e\u043a"
+                    }
+                }
+            }
+        }
+    }
+}
