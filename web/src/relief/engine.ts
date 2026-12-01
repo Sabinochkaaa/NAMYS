@@ -71,7 +71,7 @@ export class ReliefEngine {
   private magnetOn = false;
   private magnetPoint = new CANNON.Vec3(0, 1.5, 1);
   private lastBubble = 0;
-  private hatMesh: THREE.Object3D | null = null;
+  private hatMesh: THREE.Object3D | null = null;\n  private facePhotoUrl: string | null = null;\n  private faceTexture: THREE.Texture | null = null;
   private frameTimes: number[] = [];
   private qualityLocked: 'auto' | 'high' | 'low' = 'auto';
   private quality: 'high' | 'low' = 'high';
@@ -245,7 +245,7 @@ export class ReliefEngine {
   }
   private standY = { pelvis: 1, head: 2 };
 
-  setHat(h: Hat, color = '#B88746') {
+  /** Фотография остаётся только в памяти вкладки и никогда не отправляется на сервер. */\n  setFacePhoto(dataUrl: string | null) {\n    this.facePhotoUrl = dataUrl;\n    if (this.faceTexture) { this.faceTexture.dispose(); this.faceTexture = null; }\n    if (!dataUrl) { this.parts.face.setPhoto(null); return; }\n    new THREE.TextureLoader().load(dataUrl, (texture) => {\n      if (this.disposed || this.facePhotoUrl !== dataUrl) { texture.dispose(); return; }\n      texture.colorSpace = THREE.SRGBColorSpace;\n      texture.anisotropy = Math.min(4, this.renderer.capabilities.getMaxAnisotropy());\n      this.faceTexture = texture;\n      this.parts.face.setPhoto(texture);\n    });\n  }\n\n  setHat(h: Hat, color = '#B88746') {
     if (this.hatMesh) this.parts.head.remove(this.hatMesh);
     this.hatMesh = null;
     if (h !== 'none') { this.hatMesh = buildHat(h, color); this.parts.head.add(this.hatMesh); }
