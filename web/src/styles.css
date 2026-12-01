@@ -726,7 +726,7 @@ body { overflow-x: clip; }
   background: var(--night); color: #f5efe0; overflow: hidden; isolation: isolate; --px: 0px; --py: 0px; --fade: 0;
 }
 .cine-media { position: absolute; inset: -30px; z-index: -4; transform: translate3d(var(--px), var(--py), 0); }
-.cine-frame { width: 100%; height: 100%; object-fit: cover; object-position: 68% 50%; display: block; }
+.cine-frame { width: 100%; height: 100%; object-fit: cover; object-position: 86% 40%; display: block; }
 .cine-frame.kb { animation: kenburns 26s ease-out both; transform-origin: 72% 45%; }
 @keyframes kenburns { from { transform: scale(1.16); filter: brightness(.55); } 18% { filter: brightness(1); } to { transform: scale(1.02); } }
 .cine-fallback {
@@ -827,3 +827,5 @@ body { overflow-x: clip; }
 }
 .topbar.over .pilot { background: #231b2b; }
 .topbar.over .header { background: linear-gradient(180deg, rgba(13, 10, 28, .75), rgba(13, 10, 28, .35)); }
+video.cine-frame { transform: scale(1.04); animation: video-in 1.6s var(--ease-out) both; }
+@keyframes video-in { from { opacity: 0; transform: scale(1.12); } to { opacity: 1; transform: scale(1.04); } }
