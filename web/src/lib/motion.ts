@@ -8,6 +8,5 @@ export function preferStatic() {
   return prefersReducedMotion()
     || Boolean(nav.connection?.saveData)
     || (nav.deviceMemory !== undefined && nav.deviceMemory < 4)
-    || matchMedia('(max-width: 760px), (pointer: coarse)').matches
     || document.documentElement.classList.contains('in-telegram');
 }

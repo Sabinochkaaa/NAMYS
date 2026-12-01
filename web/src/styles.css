@@ -102,7 +102,8 @@ p { margin: 0 0 1em; }
 .exit-wrap { position: relative; }
 .exit-tip { position: absolute; right: 0; top: calc(100% + 8px); width: 280px; background: var(--ink); color: var(--paper); font-size: 13.5px; line-height: 1.45; padding: 10px 12px; border-radius: 10px; opacity: 0; pointer-events: none; transition: opacity var(--t); z-index: 30; }
 .exit-wrap:hover .exit-tip, .exit-wrap:focus-within .exit-tip { opacity: 1; }
-@media (max-width: 1280px) { .logo .line { display: none; } }
+@media (max-width: 1440px) { .logo .line { display: none; } }
+@media (max-width: 1180px) { .nav .nav-extra { display: none; } }
 @media (max-width: 1000px) { .nav .nav-link { display: none; } }
 
 @media (max-width: 480px) {

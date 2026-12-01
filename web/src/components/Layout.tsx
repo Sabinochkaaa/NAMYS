@@ -19,7 +19,8 @@ export function Header() {
           <NavLink to="/report" className="nav-link">{t.nav.report}</NavLink>
           <NavLink to="/status" className="nav-link">{t.nav.status}</NavLink>
           <NavLink to="/stats" className="nav-link">{t.nav.stats}</NavLink>
-          <NavLink to="/limits" className="nav-link">{t.nav.privacy}</NavLink>
+          <NavLink to="/relief" className="nav-link">{t.nav.relief}</NavLink>
+          <NavLink to="/limits" className="nav-link nav-extra">{t.nav.privacy}</NavLink>
         </nav>
         <div className="langs" role="group" aria-label={t.langSwitch}>
           {LANGS.map((l) => (
@@ -38,7 +39,7 @@ export function Header() {
 function MobileBar() {
   const { t } = useI18n();
   const path = useLocation().pathname;
-  if (path.startsWith('/report')) return null;
+  if (path.startsWith('/report') || path.startsWith('/relief')) return null;
   return (
     <nav className="mbar" aria-label={t.nav.menu}>
       <NavLink to="/status">{t.nav.status}</NavLink>
@@ -59,6 +60,7 @@ export function Footer() {
           <Link to="/rules">{t.footer.rules}</Link>
           <Link to="/limits">{t.footer.limits}</Link>
           <Link to="/help">{t.footer.help}</Link>
+          <Link to="/relief">{t.footer.relief}</Link>
           {!isTelegram() && <a href="/admin">{t.footer.staff}</a>}
         </div>
         <p>{t.footer.legal}</p>

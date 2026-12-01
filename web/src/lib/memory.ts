@@ -31,6 +31,19 @@ export function wipeAll() {
 export function quickExit() {
   wipeAll();
   try { history.replaceState(null, '', '/'); } catch { /* noop */ }
+  document.title = 'New Tab';
   document.body.textContent = '';
-  location.replace(NEUTRAL_URL);
+  document.body.style.background = '#fff';
+  // внутри Telegram Mini App внешние переходы могут блокироваться — закрываем мини-приложение
+  const w = window as any;
+  if (document.documentElement.classList.contains('in-telegram')) {
+    try {
+      const ev = JSON.stringify({ eventType: 'web_app_close', eventData: {} });
+      if (w.TelegramWebviewProxy?.postEvent) w.TelegramWebviewProxy.postEvent('web_app_close', '{}');
+      else window.parent.postMessage(ev, 'https://web.telegram.org');
+    } catch { /* noop */ }
+  }
+  try { location.replace(NEUTRAL_URL); } catch { /* noop */ }
+  // если браузер или встроенное окно запретили переход — остаёмся на пустой странице без следов NAMYS
+  setTimeout(() => { try { location.replace('about:blank'); } catch { /* noop */ } }, 1500);
 }

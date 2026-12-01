@@ -18,9 +18,13 @@ Docker: `docker compose up -d --build` (см. `docs/DEPLOYMENT.md`).
 | Команда | Что проверяет |
 |---|---|
 | `TEST_DATABASE_URL=… npm test` | 29 интеграционных и security-тестов API: RBAC, IDOR, перебор, принцип двух лиц, step-up, хранилище контактов, атаки через файлы, утечки в БД и логах |
-| `E2E_DATABASE_URL=… npm run test:e2e` | 20 сценариев Playwright: подача → статус → чат, передача с одобрением, доступность WCAG 2.2 AA, 360 px, reduced motion |
+| `E2E_DATABASE_URL=… npm run test:e2e` | 26 сценариев Playwright: подача → статус → чат, передача с одобрением, доступность WCAG 2.2 AA, 360 px, reduced motion, игра RELIEF |
 | `npm run test:load` | 200 одновременных соединений, p97.5 типовых запросов |
 | `npm run restore:drill` | восстановление из зашифрованного бэкапа и проверка целостности |
+
+## NAMYS RELIEF (антистресс)
+Раздел `/relief`: 3D-персонаж с физикой (three + cannon-es), предметы, лаборатория физики, релакс, сцены, создатель персонажа. Изолирован от обращений и ничего не сохраняет ([ADR-0012](docs/ADR/0012-relief-game.md)).
+ИИ-генерация включается переменными сервера `RELIEF_AI_KEY` (+ опц. `RELIEF_AI_URL`, `RELIEF_AI_MODEL`, по умолчанию `gpt-image-1`). Без ключа работает только помеченный демо-режим.
 
 ## Документация
 - [Объём продукта и критерии приёмки](docs/PRODUCT_SCOPE.md)

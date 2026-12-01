@@ -62,6 +62,7 @@ for (const path of ['/', '/report', '/status', '/stats', '/limits', '/privacy', 
 
 test('клавиатура: пропуск к содержимому и видимый фокус', async ({ page }) => {
   await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await page.keyboard.press('Tab');
   await expect(page.getByRole('link', { name: 'Перейти к содержимому' })).toBeFocused();
   await page.keyboard.press('Enter');

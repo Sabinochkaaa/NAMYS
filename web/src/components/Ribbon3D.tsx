@@ -45,7 +45,7 @@ export function Ribbon3D() {
 
       let renderer: THREE.WebGLRenderer;
       try { renderer = new T3.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' }); } catch { setGl('off'); return; }
-      renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+      renderer.setPixelRatio(Math.min(devicePixelRatio, matchMedia('(pointer: coarse)').matches ? 1.5 : 2));
       renderer.domElement.setAttribute('aria-hidden', 'true');
       renderer.domElement.addEventListener('webglcontextlost', () => setGl('off'));
       el.appendChild(renderer.domElement);
@@ -148,6 +148,17 @@ export function Ribbon3D() {
         ty = ((e.clientY - r.top) / r.height - 0.5) * 2;
       };
       if (!reduce) window.addEventListener('pointermove', onMove, { passive: true });
+      // ленту можно повернуть пальцем или мышью; вертикальная прокрутка страницы не блокируется
+      let yaw = 0, dragX: number | null = null;
+      const cv = renderer.domElement;
+      cv.style.touchAction = 'pan-y';
+      cv.style.cursor = 'grab';
+      const down = (e: PointerEvent) => { dragX = e.clientX; cv.style.cursor = 'grabbing'; };
+      const drag = (e: PointerEvent) => { if (dragX === null) return; yaw += (e.clientX - dragX) * 0.008; dragX = e.clientX; if (reduce) renderer.render(scene, camera); world.rotation.y = yaw; };
+      const up = () => { dragX = null; cv.style.cursor = 'grab'; };
+      cv.addEventListener('pointerdown', down);
+      window.addEventListener('pointermove', drag, { passive: true });
+      window.addEventListener('pointerup', up);
 
       let visible = true;
       const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) { cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); } });
@@ -166,7 +177,7 @@ export function Ribbon3D() {
           cx += (tx - cx) * 0.04;
           cy += (ty - cy) * 0.04;
           // полный цикл покачивания ~10 с
-          world.rotation.y = Math.sin((t * Math.PI * 2) / 10) * 0.12 + cx * 0.08;
+          world.rotation.y = yaw + Math.sin((t * Math.PI * 2) / 10) * 0.12 + cx * 0.08;
           world.rotation.x = cy * 0.03;
           world.position.y = Math.sin((t * Math.PI * 2) / 10) * 0.04;
         }
@@ -182,6 +193,8 @@ export function Ribbon3D() {
         io.disconnect();
         ro.disconnect();
         window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointermove', drag);
+        window.removeEventListener('pointerup', up);
         geo.dispose(); outer.dispose(); inner.dispose();
         renderer.dispose();
         renderer.domElement.remove();

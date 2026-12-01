@@ -14,6 +14,7 @@ import { referenceRoutes } from './modules/reference.js';
 import { intakeRoutes } from './modules/intake.js';
 import { caseRoutes } from './modules/cases.js';
 import { transferRoutes } from './modules/transfer.js';
+import { reliefRoutes } from './modules/relief.js';
 import { STAFF, V1 } from './modules/common.js';
 
 /**
@@ -101,6 +102,7 @@ export async function buildApp({ telegram = true, logger = true, logStream }: { 
   await app.register(intakeRoutes);
   await app.register(caseRoutes);
   await app.register(transferRoutes);
+  await app.register(reliefRoutes);
   app.get(`${V1}/openapi.json`, async () => openapiDocument('2.0.0'));
 
   const webDist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../web/dist');
