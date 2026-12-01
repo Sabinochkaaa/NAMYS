@@ -4,6 +4,7 @@ import { I18nProvider, useI18n } from './i18n';
 import { ConfigProvider } from './config';
 import { Layout } from './components/Layout';
 import Home from './pages/Home';
+import { ErrorBoundary } from './components/ErrorBoundary';
 
 const Report = lazy(() => import('./pages/Report'));
 const Status = lazy(() => import('./pages/Status'));
@@ -28,6 +29,7 @@ function Loading() {
 
 export default function App() {
   return (
+    <ErrorBoundary>
     <I18nProvider>
       <ConfigProvider>
         <BrowserRouter>
@@ -48,5 +50,6 @@ export default function App() {
         </BrowserRouter>
       </ConfigProvider>
     </I18nProvider>
+    </ErrorBoundary>
   );
 }

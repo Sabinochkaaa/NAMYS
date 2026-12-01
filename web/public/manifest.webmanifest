@@ -1,0 +1,15 @@
+{
+  "name": "NAMYS — сообщить о коррупции анонимно",
+  "short_name": "NAMYS",
+  "description": "Анонимные обращения о коррупции в Казахстане. Сыбайлас жемқорлық туралы жасырын хабарлау.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f4f5f8",
+  "theme_color": "#211747",
+  "lang": "ru",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/icon-maskable.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}

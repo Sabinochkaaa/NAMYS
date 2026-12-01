@@ -5,8 +5,8 @@ import { api, ApiError, uploadFile } from '../lib/api';
 import { deriveReporter, normalizeCode, openText, ready, sealJson, sealText, toB64, type ReporterKeys } from '../lib/crypto';
 import { ACCEPT, stripOnDevice } from '../lib/files';
 import { isTelegram, tg } from '../lib/telegram';
+import { STATUS_FLOW as FLOW } from '../constants';
 
-const FLOW = ['received', 'in_review', 'need_info', 'transferred', 'resolved'];
 
 interface Msg { id: string; author: 'reporter' | 'staff' | 'system'; kind: 'message' | 'status'; status: string | null; ct_reporter: string; created_at: string; files: number }
 interface ReportView {
@@ -174,7 +174,7 @@ function ReportPage({ session, onLogout, onDeleted }: { session: { token: string
             const cls = s === r.status ? 'current' : (idx !== -1 && (curIdx === -1 ? i < 2 : idx < curIdx)) ? 'done' : 'future';
             const comments = statusMsgs.filter((m) => m.status === s);
             return (
-              <li key={s} className={cls}>
+              <li key={s} className={cls} style={{ ['--i' as string]: i }}>
                 <span />
                 <div>
                   <b>{t.statuses[s][0]}</b>

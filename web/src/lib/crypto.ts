@@ -132,3 +132,14 @@ export async function decryptFile(data: ArrayBuffer, keySealedB64: string, ivB64
 export function sealText(text: string, publicKeyB64: string) {
   return toB64(sodium.crypto_box_seal(sodium.from_string(text), fromB64(publicKeyB64)));
 }
+
+/** Смена пароля ключа: приватный ключ перешифровывается в браузере, сама пара ключей не меняется. */
+export async function rewrapOrgKey(key: UnlockedKey, purpose: 'reports' | 'contacts', newPassphrase: string) {
+  await sodium.ready;
+  const salt = sodium.randombytes_buf(sodium.crypto_pwhash_SALTBYTES);
+  const k = sodium.crypto_pwhash(32, newPassphrase, salt, ORG_OPS, ORG_MEM, sodium.crypto_pwhash_ALG_ARGON2ID13);
+  const nonce = sodium.randombytes_buf(sodium.crypto_secretbox_NONCEBYTES);
+  const enc = sodium.crypto_secretbox_easy(key.privateKey, nonce, k);
+  k.fill(0);
+  return { purpose, publicKey: key.publicKeyB64, encPrivateKey: toB64(enc), kdfSalt: toB64(salt), kdfNonce: toB64(nonce), kdfOps: ORG_OPS, kdfMem: ORG_MEM };
+}

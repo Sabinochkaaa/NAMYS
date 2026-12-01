@@ -10,6 +10,7 @@ import { sanitize, RejectedFile } from '../lib/sanitize.js';
 import { scan } from '../lib/clamav.js';
 import { encryptForOrg, isValidPublicKey } from '../lib/envelope.js';
 import { verifyInitData } from '../lib/telegram.js';
+import { storage } from '../lib/storage.js';
 import { ANONYMITY, CATEGORIES, CODE_RE, FINAL_STATUSES, REGIONS, SPHERES } from '../constants.js';
 
 const B64 = /^[A-Za-z0-9+/=]+$/;
@@ -138,7 +139,7 @@ export async function publicRoutes(app: FastifyInstance) {
          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id`,
         [reportId, messageId, clean.kind, clean.mime, enc.ct.length - 16, enc.keySealed, enc.iv, enc.nameCt, scanStatus],
       );
-      await c.query('INSERT INTO file_blobs(file_id, data) VALUES ($1,$2)', [f.rows[0].id, enc.ct]);
+      await storage.put(f.rows[0].id, enc.ct, c);
     });
     return { status: 200, kind: clean.kind };
   }

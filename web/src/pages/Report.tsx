@@ -5,10 +5,10 @@ import { freshConfig, useConfig } from '../config';
 import { api, ApiError, solvePow, uploadFile } from '../lib/api';
 import { deriveReporter, generateCode, generatePhrase, ready, sealJson, toB64 } from '../lib/crypto';
 import { ACCEPT, formatSize, stripOnDevice } from '../lib/files';
+import { useDecode, useEncrypting } from '../lib/motion';
+import { Stamp } from '../components/Seal';
+import { CATEGORIES, REGIONS, SPHERES } from '../constants';
 
-const CATEGORIES = ['bribe', 'extortion', 'abuse', 'misuse_funds', 'conflict', 'procurement', 'other'];
-const SPHERES = ['education', 'health', 'police', 'akimat', 'court', 'housing', 'business', 'other'];
-const REGIONS = ['astana', 'almaty_city', 'shymkent', 'abai', 'akmola', 'aktobe', 'almaty_region', 'atyrau', 'east_kz', 'zhambyl', 'zhetisu', 'west_kz', 'karaganda', 'kostanay', 'kyzylorda', 'mangystau', 'pavlodar', 'north_kz', 'turkestan', 'ulytau'];
 
 interface Draft {
   category: string; sphere: string; org: string; region: string; city: string; period: string;
@@ -29,6 +29,7 @@ export default function Report() {
   // Черновик живёт только в памяти компонента (ТЗ 4.2): без localStorage и cookies
   const [d, setD] = useState<Draft>(EMPTY);
   const [step, setStep] = useState(1);
+  const [dir, setDir] = useState<'fwd' | 'back'>('fwd');
   const [files, setFiles] = useState<File[]>([]);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState('');
@@ -62,7 +63,7 @@ export default function Report() {
   function next() {
     const e = validate(step);
     setErr(e);
-    if (!e) setStep(step + 1);
+    if (!e) { setDir('fwd'); setStep(step + 1); }
   }
 
   async function submit() {
@@ -143,6 +144,7 @@ export default function Report() {
           {[1, 2, 3, 4].map((i) => <span key={i} className={i <= step ? 'on' : ''} />)}
         </div>
         <p className="step-label">{t.step} {step} {t.of} 4: {t.steps[step - 1]}</p>
+        <div key={step} className={`step-body ${dir}`}>
         <h1>{stepTitles[step - 1]}</h1>
 
         {step === 1 && (
@@ -278,11 +280,13 @@ export default function Report() {
           </div>
         )}
 
-        {err && <p className="error" role="alert">{err}</p>}
-        {busy && <p className="sending" role="status"><span className="spinner" />{busy}</p>}
+        </div>
+
+        {err && <p className="error shake" role="alert" key={err}>{err}</p>}
+        {busy && <EncryptingPreview text={d.description} label={busy} />}
 
         <div className="form-nav">
-          {step > 1 ? <button className="btn ghost" onClick={() => { setErr(''); setStep(step - 1); }} disabled={!!busy}>{t.back}</button> : <span />}
+          {step > 1 ? <button className="btn ghost" onClick={() => { setErr(''); setDir('back'); setStep(step - 1); }} disabled={!!busy}>{t.back}</button> : <span />}
           {step < 4
             ? <button className="btn" onClick={next}>{t.next}</button>
             : <button className="btn" onClick={submit} disabled={!!busy}>{t.submit}</button>}
@@ -293,10 +297,24 @@ export default function Report() {
   );
 }
 
+function EncryptingPreview({ text, label }: { text: string; label: string }) {
+  const { t } = useI18n();
+  const out = useEncrypting(text.slice(0, 220), true);
+  return (
+    <div className="encrypting" role="status">
+      <p className="sending"><span className="spinner" />{label}</p>
+      <p className="enc-lbl">{t.encrypting}</p>
+      <p className="enc-text" aria-hidden="true">{out}</p>
+    </div>
+  );
+}
+
 function DoneScreen({ done, onFinish }: { done: Done; onFinish: () => void }) {
   const { t } = useI18n();
   const [saved, setSaved] = useState(false);
   const [copied, setCopied] = useState(false);
+  const code = useDecode(done.code, { duration: 900, delay: 500 });
+  const phrase = useDecode(done.phrase, { duration: 1100, delay: 1100 });
   const text = `NAMYS\n${t.done_code}: ${done.code}\n${t.done_phrase}: ${done.phrase}\n`;
   const download = () => {
     const url = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));
@@ -309,13 +327,18 @@ function DoneScreen({ done, onFinish }: { done: Done; onFinish: () => void }) {
   return (
     <div className="form-page">
       <div className="wrap form-wrap">
-        <h1>{t.done_title}</h1>
-        <p className="intro">{t.done_text}</p>
-        <div className="key">
+        <div className="done-head">
+          <div>
+            <h1>{t.done_title}</h1>
+            <p className="intro">{t.done_text}</p>
+          </div>
+          <div className="stamp-wrap"><Stamp text={t.stamp} /></div>
+        </div>
+        <div className="key reveal">
           <div className="k-label">{t.done_code}</div>
-          <div className="k-code">{done.code}</div>
+          <div className="k-code" aria-label={done.code}>{code}</div>
           <div className="k-label">{t.done_phrase}</div>
-          <div className="k-phrase">{done.phrase}</div>
+          <div className="k-phrase" aria-label={done.phrase}>{phrase}</div>
           <div className="k-actions">
             <button className="btn small" onClick={() => navigator.clipboard.writeText(text).then(() => setCopied(true))}>
               {copied ? t.copied : t.copy}

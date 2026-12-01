@@ -2,6 +2,7 @@ import { Link, NavLink, Outlet } from 'react-router-dom';
 import { useI18n } from '../i18n';
 import { useConfig } from '../config';
 import { isTelegram } from '../lib/telegram';
+import { Seal } from './Seal';
 
 /** «Быстрый выход»: стирает историю вкладки и уводит на нейтральный сайт (ТЗ 4.2) */
 export function quickExit() {
@@ -19,6 +20,7 @@ export function Header() {
     <header className="header">
       <div className="wrap">
         <Link to="/" className="logo" aria-label="NAMYS">
+          <Seal size={30} />
           <b>NAMYS</b>
           <span>{t.brandLine}</span>
         </Link>

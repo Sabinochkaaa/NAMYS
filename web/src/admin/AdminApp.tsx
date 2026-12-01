@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, NavLink, Route, Routes, useNavigate, useParams } from 'react-router-dom';
-import { api } from '../lib/api';
-import { decryptFile, openJson, openText, sealText } from '../lib/crypto';
+import { api as rawApi } from '../lib/api';
+import { decryptFile, openJson, openText, rewrapOrgKey, sealText, unlockOrgKey, type OrgKeyRow } from '../lib/crypto';
+import { Toasts, toast, Skeleton } from './toast';
+import { Seal } from '../components/Seal';
 import { useI18n } from '../i18n';
 import { KeySetup, Login, Setup, Totp, Unlock, Invite, type Me } from './AdminAuth';
 import { keystore, wipeKeys, LABELS } from './keystore';
@@ -11,6 +13,16 @@ interface ListRow {
   id: string; code: string; category: string; sphere: string; region: string; event_period: string | null; anonymity: string; lang: string;
   body_ct: string; status: string; tags: string[]; assignee_id: string | null; assignee_name: string | null; created_at: string; updated_at: string;
   first_response_at: string | null; files: number; last_reporter_msg: string | null;
+}
+
+/** Обёртка API: ошибки показываются уведомлением, чтобы действие не «молчало» */
+async function api<T = any>(path: string, opts?: Parameters<typeof rawApi>[1]): Promise<T> {
+  try {
+    return await rawApi<T>(path, opts);
+  } catch (e: any) {
+    if (opts && (opts.body !== undefined || opts.method)) toast(e?.status === 403 ? 'Недостаточно прав для этого действия.' : 'Не удалось сохранить. Проверьте соединение и повторите.', true);
+    throw e;
+  }
 }
 
 const bodyCache = new Map<string, Body>();
@@ -72,13 +84,14 @@ function Panel({ me, onLogout }: { me: Me; onLogout: () => void }) {
   return (
     <div className="adm">
       <aside className="adm-side">
-        <p className="logo"><b>NAMYS</b></p>
+        <p className="logo"><Seal size={28} /><b>NAMYS</b></p>
         <nav>
           <NavLink to="/admin" end>Обращения</NavLink>
           <NavLink to="/admin/stats">Статистика</NavLink>
           {isAdmin && <NavLink to="/admin/staff">Сотрудники</NavLink>}
           {isAdmin && <NavLink to="/admin/templates">Шаблоны ответов</NavLink>}
           {isAdmin && <NavLink to="/admin/audit">Журнал действий</NavLink>}
+          {me.staff!.role !== 'moderator' && <NavLink to="/admin/keys">Ключи шифрования</NavLink>}
         </nav>
         <div className="adm-user">
           <b>{me.staff!.name}</b>
@@ -95,9 +108,11 @@ function Panel({ me, onLogout }: { me: Me; onLogout: () => void }) {
           <Route path="staff" element={<Staff me={me} />} />
           <Route path="templates" element={<Templates />} />
           <Route path="audit" element={<Audit />} />
+          <Route path="keys" element={<Keys me={me} />} />
           <Route path="*" element={<p>Раздел не найден. <Link to="/admin">К обращениям</Link></p>} />
         </Routes>
       </main>
+      <Toasts />
     </div>
   );
 }
@@ -158,6 +173,7 @@ function ReportsList({ me }: { me: Me }) {
         </select>
         <label className="check small"><input type="checkbox" checked={f.mine} onChange={(e) => setF({ ...f, mine: e.target.checked })} /> Только мои</label>
       </div>
+      {!rows && <Skeleton />}
       {rows && !filtered.length && <p className="muted" style={{ padding: '32px 0' }}>Обращений по этим условиям нет. Сбросьте фильтры или дождитесь новых.</p>}
       {filtered.length > 0 && (
         <div className="table-wrap">
@@ -253,7 +269,7 @@ function ReportCard({ me }: { me: Me }) {
   useEffect(() => () => Object.values(preview).forEach((p) => URL.revokeObjectURL(p.url)), []);
 
   if (err) return <p className="error">{err}</p>;
-  if (!c || !keystore.reports) return <p>Загрузка…</p>;
+  if (!c || !keystore.reports) return <Skeleton rows={8} />;
 
   const org = keystore.reports;
   const r = c.report;
@@ -267,6 +283,7 @@ function ReportCard({ me }: { me: Me }) {
     if (!reply.trim()) return;
     await api(`/api/admin/reports/${id}/messages`, { body: both(reply.trim()) });
     setReply('');
+    toast('Ответ отправлен заявителю');
     load();
   }
   async function changeStatus() {
@@ -274,12 +291,14 @@ function ReportCard({ me }: { me: Me }) {
     setErr('');
     await api(`/api/admin/reports/${id}/status`, { body: { status: status.to, ...both(status.comment.trim()) } });
     setStatus({ to: '', comment: '' });
+    toast('Статус сохранён, заявитель увидит комментарий');
     load();
   }
   async function addNote() {
     if (!note.trim()) return;
     await api(`/api/admin/reports/${id}/notes`, { body: { ctOrg: sealText(note.trim(), org.publicKeyB64) } });
     setNote('');
+    toast('Заметка добавлена');
     load();
   }
   async function toggleTag(tag: string) {
@@ -289,10 +308,12 @@ function ReportCard({ me }: { me: Me }) {
   }
   async function assign(userId: string | null) {
     await api(`/api/admin/reports/${id}/assign`, { body: { userId } });
+    toast(userId ? 'Ответственный назначен' : 'Обращение возвращено в очередь');
     load();
   }
   async function saveTransfer() {
     await api(`/api/admin/reports/${id}/transfer`, { body: transfer });
+    toast('Передача отмечена');
     load();
   }
   async function viewFile(f: Card['files'][number]) {
@@ -597,7 +618,7 @@ function Staff({ me }: { me: Me }) {
         <form onSubmit={async (e) => {
           e.preventDefault();
           setErr('');
-          try { const r = await api('/api/admin/staff', { body: f }); setInvite(r.inviteUrl); setF({ email: '', name: '', role: 'moderator' }); load(); }
+          try { const r = await api('/api/admin/staff', { body: f }); setInvite(r.inviteUrl); setF({ email: '', name: '', role: 'moderator' }); toast('Приглашение создано'); load(); }
           catch (ex: any) { setErr(ex.code === 'exists' ? 'Сотрудник с таким e-mail уже есть.' : 'Проверьте поля.'); }
         }}>
           <label className="field"><span className="lbl">Имя</span><input type="text" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} required /></label>
@@ -639,7 +660,7 @@ function Templates() {
       ))}
       <section className="block" style={{ maxWidth: 720 }}>
         <h2>Новый шаблон</h2>
-        <form onSubmit={async (e) => { e.preventDefault(); await api('/api/admin/templates', { body: f }); setF({ title: '', bodyRu: '', bodyKk: '' }); load(); }}>
+        <form onSubmit={async (e) => { e.preventDefault(); await api('/api/admin/templates', { body: f }); setF({ title: '', bodyRu: '', bodyKk: '' }); toast('Шаблон сохранён'); load(); }}>
           <label className="field"><span className="lbl">Название</span><input type="text" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} required /></label>
           <label className="field"><span className="lbl">Текст на русском</span><textarea style={{ minHeight: 90 }} value={f.bodyRu} onChange={(e) => setF({ ...f, bodyRu: e.target.value })} required /></label>
           <label className="field"><span className="lbl">Текст на казахском</span><textarea style={{ minHeight: 90 }} lang="kk" value={f.bodyKk} onChange={(e) => setF({ ...f, bodyKk: e.target.value })} required /></label>
@@ -682,3 +703,57 @@ function Audit() {
   );
 }
 
+
+// ---------- ключи шифрования: смена пароля ----------
+function Keys({ me }: { me: Me }) {
+  const [rows, setRows] = useState<OrgKeyRow[]>([]);
+  const [purpose, setPurpose] = useState<'reports' | 'contacts'>('reports');
+  const [f, setF] = useState({ old: '', a: '', b: '' });
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  useEffect(() => { api('/api/admin/keys').then((r) => setRows(r.keys)); }, []);
+  const isAdmin = me.staff!.role === 'admin';
+  return (
+    <>
+      <h1 style={{ marginBottom: 8 }}>Ключи шифрования</h1>
+      <p className="muted" style={{ maxWidth: '64ch', marginBottom: 24 }}>
+        Смена пароля перешифровывает приватный ключ в этом браузере. Пара ключей остаётся прежней, поэтому старые обращения по-прежнему открываются.
+        Меняйте пароль, когда сотрудник с доступом уходит из команды, и сообщите новый пароль остальным лично.
+      </p>
+      {!isAdmin ? <p className="notice">Менять пароли ключей может только администратор.</p> : (
+        <section className="block" style={{ maxWidth: 520 }}>
+          <h2>Сменить пароль ключа</h2>
+          <form onSubmit={async (e) => {
+            e.preventDefault();
+            setErr('');
+            if (f.a.length < 16) return setErr('Новый пароль — не короче 16 символов.');
+            if (f.a !== f.b) return setErr('Новый пароль не совпадает с подтверждением.');
+            const row = rows.find((r) => r.purpose === purpose);
+            if (!row) return setErr('Ключ не найден.');
+            setBusy(true);
+            try {
+              const k = await unlockOrgKey(row, f.old);
+              if (!k) return setErr('Текущий пароль не подошёл.');
+              const wrapped = await rewrapOrgKey(k, purpose, f.a);
+              await api('/api/admin/keys/rewrap', { body: wrapped });
+              setF({ old: '', a: '', b: '' });
+              toast('Пароль ключа изменён');
+              api('/api/admin/keys').then((r) => setRows(r.keys));
+            } finally { setBusy(false); }
+          }}>
+            <label className="field"><span className="lbl">Ключ</span>
+              <select value={purpose} onChange={(e) => setPurpose(e.target.value as 'reports' | 'contacts')}>
+                <option value="reports">Ключ обращений</option>
+                <option value="contacts">Ключ контактов</option>
+              </select></label>
+            <label className="field"><span className="lbl">Текущий пароль</span><input type="password" value={f.old} onChange={(e) => setF({ ...f, old: e.target.value })} autoComplete="off" required /></label>
+            <label className="field"><span className="lbl">Новый пароль</span><input type="password" value={f.a} onChange={(e) => setF({ ...f, a: e.target.value })} autoComplete="new-password" required /></label>
+            <label className="field"><span className="lbl">Ещё раз</span><input type="password" value={f.b} onChange={(e) => setF({ ...f, b: e.target.value })} autoComplete="new-password" required /></label>
+            {err && <p className="error">{err}</p>}
+            <button className="btn small" disabled={busy}>{busy ? 'Перешифровываем…' : 'Сменить пароль'}</button>
+          </form>
+        </section>
+      )}
+    </>
+  );
+}

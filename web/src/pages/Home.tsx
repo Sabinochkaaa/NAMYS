@@ -1,5 +1,7 @@
+import { Fragment } from 'react';
 import { Link } from 'react-router-dom';
 import { useI18n } from '../i18n';
+import { CipherDemo } from '../components/CipherDemo';
 
 export default function Home() {
   const { t } = useI18n();
@@ -9,7 +11,11 @@ export default function Home() {
       <section className="hero">
         <div className="wrap">
           <div>
-            <h1>{t.hero_title}</h1>
+            <h1 className="hero-title" aria-label={t.hero_title}>
+              {t.hero_title.split(' ').map((w, i) => (
+                <Fragment key={`${w}${i}`}><span className="w" aria-hidden="true"><span style={{ animationDelay: `${i * 45}ms` }}>{w}</span></span>{' '}</Fragment>
+              ))}
+            </h1>
             <p className="lead">{t.hero_text}</p>
             <div className="ctas">
               <Link to="/report" className="btn">{t.hero_cta}</Link>
@@ -22,7 +28,7 @@ export default function Home() {
               {t.ledger_rows.map(([k, v]) => (
                 <div className="row" key={k}>
                   <dt>{k}</dt>
-                  <dd><span className="blank" aria-hidden="true" />{v}</dd>
+                  <dd><span className="blank" aria-hidden="true" /><span className="val">{v}</span></dd>
                 </div>
               ))}
             </dl>
@@ -39,6 +45,16 @@ export default function Home() {
               <li key={h}><h3>{h}</h3><p>{p}</p></li>
             ))}
           </ol>
+        </div>
+      </section>
+
+      <section className="section">
+        <div className="wrap">
+          <div className="split" style={{ marginBottom: 32 }}>
+            <h2 style={{ marginBottom: 0 }}>{t.demo_title}</h2>
+            <p>{t.demo_text}</p>
+          </div>
+          <CipherDemo />
         </div>
       </section>
 

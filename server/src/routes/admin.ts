@@ -8,6 +8,7 @@ import { audit, verifyChain, type Actor } from '../lib/audit.js';
 import { randomToken, seal, sha256, unseal, safeEqual } from '../lib/secrets.js';
 import { isValidPublicKey } from '../lib/envelope.js';
 import { notifyReporter } from '../lib/telegram.js';
+import { storage } from '../lib/storage.js';
 import { FINAL_STATUSES, STATUSES, TAGS } from '../constants.js';
 
 const COOKIE = 'namys_staff';
@@ -209,6 +210,21 @@ export async function adminRoutes(app: FastifyInstance) {
     return { ok: true };
   });
 
+  // Смена пароля ключа: публичный ключ должен совпасть — меняется только обёртка приватного
+  app.post('/api/admin/keys/rewrap', { preHandler: requireFull(['admin']) }, async (req, reply) => {
+    const p = KeyIn.safeParse(req.body);
+    if (!p.success) return reply.code(400).send({ error: 'invalid' });
+    const k = p.data;
+    const r = await q(
+      `UPDATE org_keys SET enc_private_key=$3, kdf_salt=$4, kdf_nonce=$5, kdf_ops=$6, kdf_mem=$7
+        WHERE purpose=$1 AND public_key=$2`,
+      [k.purpose, k.publicKey, k.encPrivateKey, k.kdfSalt, k.kdfNonce, k.kdfOps, k.kdfMem],
+    );
+    if (!r.rowCount) return reply.code(409).send({ error: 'key_mismatch' });
+    await audit(req.staff!, 'keys.passphrase_changed', null, { purpose: k.purpose });
+    return { ok: true };
+  });
+
   // ---------- обращения ----------
   app.get('/api/admin/reports', { preHandler: requireFull() }, async (req) => {
     const s = req.staff!;
@@ -349,13 +365,14 @@ export async function adminRoutes(app: FastifyInstance) {
   app.get('/api/admin/files/:id', { preHandler: requireFull() }, async (req, reply) => {
     const { id } = req.params as { id: string };
     if (!z.uuid().safeParse(id).success) return reply.code(404).send({ error: 'not_found' });
-    const f = await q(
-      `SELECT f.report_id, f.mime, f.key_sealed, f.iv, b.data FROM report_files f JOIN file_blobs b ON b.file_id=f.id WHERE f.id=$1`, [id]);
+    const f = await q(`SELECT report_id, mime, key_sealed, iv FROM report_files WHERE id=$1`, [id]);
     if (!f.rowCount || !(await canSee(req.staff!, f.rows[0].report_id))) return reply.code(404).send({ error: 'not_found' });
+    const data = await storage.get(id);
+    if (!data) return reply.code(404).send({ error: 'not_found' });
     await audit(req.staff!, 'file.viewed', f.rows[0].report_id, { file: id });
     reply.header('x-key-sealed', f.rows[0].key_sealed).header('x-iv', f.rows[0].iv).header('x-mime', f.rows[0].mime)
       .header('cache-control', 'no-store').type('application/octet-stream');
-    return reply.send(f.rows[0].data);
+    return reply.send(data);
   });
 
   // ---------- сотрудники ----------
