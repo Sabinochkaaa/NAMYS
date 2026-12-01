@@ -132,12 +132,12 @@ export function buildCharacter(p: CharacterParams): Parts {
   const laugh = new THREE.Mesh(new THREE.SphereGeometry(0.08, 20, 16, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), mouthMat);
   laugh.scale.set(1, 0.9, 0.45);
   laugh.position.set(0, -0.1, 0.37);
-  head.add(smile, open, flat, laugh);
+  head.add(smile, open, flat, laugh);\n  faceDetails.push(smile, open, flat, laugh);
 
   // нос
   const nose = new THREE.Mesh(new THREE.SphereGeometry(0.035, 16, 12), mat(new THREE.Color(p.skin).offsetHSL(0, 0.1, -0.05).getStyle(), p.style));
   nose.position.set(0, -0.04, 0.41);
-  if (p.species !== 'robot') head.add(nose);
+  if (p.species !== 'robot') { head.add(nose); faceDetails.push(nose); }
 
   // ---------- вид ----------
   const hairMat = mat(p.hairColor, p.style, { sheen: 1 });
