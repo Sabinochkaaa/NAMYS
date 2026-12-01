@@ -69,10 +69,10 @@ export class ReliefEngine {
     this.link(torso,lu,.72); this.link(lu,ll,.53); this.link(torso,ru,.72); this.link(ru,rl,.53);
     this.link(pelvis,lt,.58); this.link(lt,lf,.59); this.link(pelvis,rt,.58); this.link(rt,rf,.59);
     this.addFace(head); this.faceMesh=new THREE.Mesh(new THREE.SphereGeometry(1,32,24),new THREE.MeshBasicMaterial({color:'#fff7eb'})); this.faceMesh.scale.set(.52,.28,.085); this.faceMesh.position.set(0,2.9,.365); this.dollGroup.add(this.faceMesh);
-    const eye1=new THREE.Mesh(new THREE.SphereGeometry(.045,16,12),this.dollMats.eye); eye1.position.set(-.13,2.98,.34); this.dollGroup.add(eye1);
-    const eye2=eye1.clone(); eye2.position.x=.13; this.dollGroup.add(eye2);
-    const cheeks=new THREE.Mesh(new THREE.SphereGeometry(.06,16,12),mat('#ef9b9b')); cheeks.position.set(-.24,2.82,.34); this.dollGroup.add(cheeks); const cheek2=cheeks.clone(); cheek2.position.x=.24; this.dollGroup.add(cheek2);
-    const mouth=new THREE.Mesh(new THREE.TorusGeometry(.07,.018,8,18,Math.PI),this.dollMats.dark); mouth.position.set(0,2.82,.37); mouth.rotation.z=Math.PI; this.dollGroup.add(mouth);
+    const eye1=new THREE.Mesh(new THREE.SphereGeometry(.045,16,12),this.dollMats.eye); eye1.position.set(-.13,2.98,.455); this.dollGroup.add(eye1);
+    const eye2=eye1.clone(); eye2.position.x=.13;eye2.position.z=.455; this.dollGroup.add(eye2);
+    const cheeks=new THREE.Mesh(new THREE.SphereGeometry(.06,16,12),mat('#ef9b9b')); cheeks.position.set(-.24,2.82,.455); this.dollGroup.add(cheeks); const cheek2=cheeks.clone(); cheek2.position.x=.24;cheek2.position.z=.455; this.dollGroup.add(cheek2);
+    const mouth=new THREE.Mesh(new THREE.TorusGeometry(.07,.018,8,18,Math.PI),this.dollMats.dark); mouth.position.set(0,2.82,.47); mouth.rotation.z=Math.PI; this.dollGroup.add(mouth);
     const seam=new THREE.Mesh(new THREE.TorusGeometry(.36,.012,6,48),this.dollMats.red); seam.position.set(0,2.04,.26); this.dollGroup.add(seam); seam.name='decorative-seam';
     const button=new THREE.Mesh(new THREE.SphereGeometry(.055,16,12),mat('#f7d67c')); button.position.set(0,1.96,.42); this.dollGroup.add(button);
     // Soft silhouette accents
@@ -100,6 +100,8 @@ export class ReliefEngine {
     this.dollGroup.rotation.y=Math.sin(this.elapsed*.35)*.035;this.renderer.render(this.scene,this.camera);
   };
   setTool(t:ReliefTool){this.tool=t;}
+  setCharacter(name:string){const palette:Record<string,[string,string,string]>={MAMYK:['#df9b68','#f1b9c5','#85b6c5'],BÖPE:['#b99178','#e8d4bd','#a9b8a4'],BEEP:['#8bc9c4','#b7dce0','#657d9a'],MIYA:['#c5b5ed','#ead9f2','#a6b7d9'],JULDYZ:['#e6b2c1','#f4d48b','#9bbfd3']};const colors=palette[name]??palette.MAMYK;this.dollMats.cloth.color.set(colors[0]);this.dollMats.shirt.color.set(colors[1]);this.dollMats.pants.color.set(colors[2]);}
+  clearFace(){this.face?.dispose();this.face=undefined;this.faceImage=undefined;if(this.faceMesh){const material=this.faceMesh.material as THREE.MeshBasicMaterial;material.map=null;material.color.set('#fff7eb');material.needsUpdate=true;}}
   reset(){this.ropes.forEach(c=>this.world.removeConstraint(c));this.ropes=[];for(const p of [...this.props,...this.particles]){this.world.removeBody(p.body);this.scene.remove(p.mesh);}this.props=[];this.particles=[];this.parts.forEach(p=>{p.body.position.copy(p.home);p.body.velocity.setZero();p.body.angularVelocity.setZero();p.body.quaternion.set(0,0,0,1);});if(this.seamOpen)this.cutSeam();this.dollGroup.rotation.set(0,0,0);}
   setQuality(q:'auto'|'high'|'low'){this.quality=q;this.renderer.setPixelRatio(Math.min(devicePixelRatio,q==='low'?1:q==='high'?2:1.5));this.onResize();}
   setSound(v:boolean){this.sound=v;}
