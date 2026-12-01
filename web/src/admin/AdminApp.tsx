@@ -5,6 +5,8 @@ import { decryptFile, openJson, openText, rewrapOrgKey, sealText, unlockOrgKey, 
 import { Toasts, toast, Skeleton } from './toast';
 import { Seal } from '../components/Seal';
 import { findClusters, type Cluster } from './subjects';
+import { lazy, Suspense } from 'react';
+const KzMap3D = lazy(() => import('../components/KzMap3D').then((m) => ({ default: m.KzMap3D })));
 import { useI18n } from '../i18n';
 import { KeySetup, Login, Setup, Totp, Unlock, Invite, type Me } from './AdminAuth';
 import { keystore, wipeKeys, LABELS } from './keystore';
@@ -570,6 +572,17 @@ function AdminStats() {
   return (
     <>
       <h1 style={{ marginBottom: 24 }}>Статистика</h1>
+      <section className="block" style={{ padding: 8 }}>
+        <Suspense fallback={<div className="kzmap wait" style={{ height: 440 }} />}>
+          <KzMap3D
+            height={440}
+            values={Object.fromEntries(s.byRegion.map((r: { key: string; n: number }) => [r.key, r.n]))}
+            idle={!s.byRegion.length}
+            label={(k) => t.regions[k] ?? k}
+            format={(n) => (n ? `${n} обращ.` : 'нет обращений')}
+          />
+        </Suspense>
+      </section>
       <div className="bigfig">
         <div><b>{s.first_h ?? '—'}{s.first_h != null && ' ч'}</b><span>среднее время первой реакции</span></div>
         <div><b>{s.close_d ?? '—'}{s.close_d != null && ' дн'}</b><span>среднее время до закрытия</span></div>

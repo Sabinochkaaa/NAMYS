@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useI18n } from '../i18n';
 import { api } from '../lib/api';
+import { RegionMap } from '../components/RegionMap';
 
 interface Row { key: string; n: number | null }
 interface PublicStats { total: number; transferred: number; avgFirstResponseHours: number | null; byCategory: Row[]; byRegion: Row[]; k: number }
@@ -26,10 +27,11 @@ export default function Stats() {
   const [s, setS] = useState<PublicStats | null>(null);
   useEffect(() => { api<PublicStats>('/api/stats/public').then(setS).catch(() => {}); }, []);
   return (
-    <div className="legal" style={{ maxWidth: 'var(--wrap)' }}>
-      <div className="wrap">
+    <div className="wrap">
+      <div className="legal" style={{ maxWidth: 'none' }}>
         <h1>{t.stats_title}</h1>
         <p className="muted" style={{ maxWidth: '64ch' }}>{t.stats_text}</p>
+        <div style={{ margin: '28px 0 8px' }}><RegionMap /></div>
         {!s ? <p style={{ marginTop: 32 }}>{t.loading}</p> : (
           <>
             <div className="bigfig">

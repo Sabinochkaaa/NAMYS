@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useI18n } from '../i18n';
 import { CipherDemo } from '../components/CipherDemo';
 import { Reveal, SealCoin, useTilt } from '../components/Scene3D';
+import { RegionMap } from '../components/RegionMap';
 
 export default function Home() {
   const { t } = useI18n();
@@ -78,6 +79,16 @@ export default function Home() {
               </ol>
             </Reveal>
           </div>
+        </div>
+      </section>
+
+      <section className="section map-section">
+        <div className="wrap">
+          <div className="split" style={{ marginBottom: 24 }}>
+            <h2 style={{ marginBottom: 0 }}>{t.map_title}</h2>
+            <p>{t.map_text}</p>
+          </div>
+          <Reveal><RegionMap compact /></Reveal>
         </div>
       </section>
 
