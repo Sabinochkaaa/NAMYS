@@ -14,11 +14,11 @@ export class ReliefEngine {
   readonly world=new CANNON.World({gravity:V(0,-9.82,0)});
   readonly parts:Part[]=[];
   private host:HTMLElement; private raf=0; private resize?:ResizeObserver;
-  private ray=new THREE.Raycaster(); private pointer=new THREE.Vector2(); private plane=new THREE.Plane(V(0,0,1),0);
+  private ray=new THREE.Raycaster(); private pointer=new THREE.Vector2(); private plane=new THREE.Plane(new THREE.Vector3(0,0,1),0);
   private selected:Part|null=null; private pointerDown=false; private last=0; private elapsed=0;
   private props:{body:CANNON.Body;mesh:THREE.Mesh;life:number}[]=[];
   private particles:{body:CANNON.Body;mesh:THREE.Mesh;life:number}[]=[];
-  private ropes:CANNON.DistanceConstraint[]=[]; private seamOpen=false; private face?:THREE.CanvasTexture;
+  private ropes:CANNON.DistanceConstraint[]=[]; private seamOpen=false; private face?:THREE.CanvasTexture; private faceMesh?:THREE.Mesh;
   private faceImage?:HTMLImageElement; private faceCanvas=document.createElement('canvas');
   private tool:ReliefTool='grab'; private paused=false; private sound=true; private audio?:AudioContext;
   private quality:'auto'|'high'|'low'='auto'; private reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -68,7 +68,7 @@ export class ReliefEngine {
     this.link(pelvis,torso,.68); this.link(torso,neck,.38); this.link(neck,head,.47);
     this.link(torso,lu,.72); this.link(lu,ll,.53); this.link(torso,ru,.72); this.link(ru,rl,.53);
     this.link(pelvis,lt,.58); this.link(lt,lf,.59); this.link(pelvis,rt,.58); this.link(rt,rf,.59);
-    this.addFace(head);
+    this.addFace(head); this.faceMesh=new THREE.Mesh(new THREE.PlaneGeometry(.42,.42),new THREE.MeshBasicMaterial({color:'#f5d7c4'})); this.faceMesh.position.set(0,2.9,.435); this.dollGroup.add(this.faceMesh);
     const eye1=new THREE.Mesh(new THREE.SphereGeometry(.045,16,12),this.dollMats.eye); eye1.position.set(-.13,2.98,.34); this.dollGroup.add(eye1);
     const eye2=eye1.clone(); eye2.position.x=.13; this.dollGroup.add(eye2);
     const cheeks=new THREE.Mesh(new THREE.SphereGeometry(.06,16,12),mat('#ef9b9b')); cheeks.position.set(-.24,2.82,.34); this.dollGroup.add(cheeks); const cheek2=cheeks.clone(); cheek2.position.x=.24; this.dollGroup.add(cheek2);
@@ -94,7 +94,7 @@ export class ReliefEngine {
   private spawnCotton(){const p=this.body(new CANNON.Sphere(.08),.08,V((Math.random()-.5)*.7,2+Math.random()*.7,.2)); p.velocity.set((Math.random()-.5)*2,2+Math.random()*2,1); const m=new THREE.Mesh(new THREE.SphereGeometry(.11,10,8),this.dollMats.cotton);m.castShadow=true;this.scene.add(m);this.particles.push({body:p,mesh:m,life:8});}
   private burst(n=24){if(this.reduced)return;for(let i=0;i<n;i++){const b=this.body(new CANNON.Sphere(.035),.025,V((Math.random()-.5)*.8,2+Math.random(),.2));b.velocity.set((Math.random()-.5)*4,Math.random()*4,Math.random()*2);const m=new THREE.Mesh(new THREE.BoxGeometry(.07,.07,.025),mat(['#f4b6b9','#f3d48a','#a9d9ce','#b8aaf1'][i%4]));this.scene.add(m);this.particles.push({body:b,mesh:m,life:3});}}
   private spawn(tool:string,x:number,y:number){const r=this.renderer.domElement.getBoundingClientRect();const nx=((x-r.left)/r.width)*2-1,ny=-((y-r.top)/r.height)*2+1;this.ray.setFromCamera(new THREE.Vector2(nx,ny),this.camera);const pos=new THREE.Vector3();this.ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,0,1),0),pos);const radius=tool==='pillow'?.38:tool==='mallet'?.25:.22;const b=this.body(new CANNON.Sphere(radius),tool==='spring'?1.6:.7,V(clamp(pos.x,-3,3),Math.max(1.2,pos.y),.25));b.velocity.set((Math.random()-.5)*1,tool==='spring'?7:2,tool==='fan'?2:0);const m=new THREE.Mesh(new THREE.SphereGeometry(radius,18,14),mat(tool==='pillow'?'#f1b6c5':tool==='mallet'?'#b8aaf1':tool==='spring'?'#f1cc78':'#9dc9d1'));m.castShadow=true;this.scene.add(m);this.props.push({body:b,mesh:m,life:20});this.soundTick(330);}
-  private tick=()=>{this.raf=requestAnimationFrame(this.tick);const now=performance.now(),dt=Math.min((now-this.last)/1000,.033)||.016;this.last=now;if(!this.paused){this.world.step(1/60,dt,3);this.elapsed+=dt;}
+  private tick=()=>{this.raf=requestAnimationFrame(this.tick);const now=performance.now(),dt=Math.min((now-this.last)/1000,.033)||.016;this.last=now;if(!this.paused){if(this.tool==='fan'){for(const p of this.parts)p.body.applyForce(V(2.8,0,0),p.body.position);}if(this.tool==='magnet'){const center=V(0,2,0);for(const p of this.props){const d=center.vsub(p.body.position);p.body.applyForce(d.scale(1.8),p.body.position);}}this.world.step(1/60,dt,3);this.elapsed+=dt;}
     for(const p of this.parts){p.mesh.position.set(p.body.position.x,p.body.position.y,p.body.position.z);p.mesh.quaternion.set(p.body.quaternion.x,p.body.quaternion.y,p.body.quaternion.z,p.body.quaternion.w);}
     for(const p of [...this.props,...this.particles]){p.mesh.position.set(p.body.position.x,p.body.position.y,p.body.position.z);p.mesh.quaternion.set(p.body.quaternion.x,p.body.quaternion.y,p.body.quaternion.z,p.body.quaternion.w);p.life-=dt;if(p.life<=0){this.world.removeBody(p.body);this.scene.remove(p.mesh);this.props=this.props.filter(x=>x!==p);this.particles=this.particles.filter(x=>x!==p);}}
     this.dollGroup.rotation.y=Math.sin(this.elapsed*.35)*.035;this.renderer.render(this.scene,this.camera);
@@ -104,7 +104,7 @@ export class ReliefEngine {
   setQuality(q:'auto'|'high'|'low'){this.quality=q;this.renderer.setPixelRatio(Math.min(devicePixelRatio,q==='low'?1:q==='high'?2:1.5));this.onResize();}
   setSound(v:boolean){this.sound=v;}
   setPaused(v:boolean){this.paused=v;}
-  setFace(file:File){const url=URL.createObjectURL(file);const img=new Image();img.onload=()=>{this.faceImage=img;this.faceCanvas.width=512;this.faceCanvas.height=512;const c=this.faceCanvas.getContext('2d')!;c.fillStyle='#f4d2bc';c.fillRect(0,0,512,512);const s=Math.min(512/img.width,512/img.height);c.drawImage(img,(512-img.width*s)/2,(512-img.height*s)/2,img.width*s,img.height*s);this.face?.dispose();this.face=new THREE.CanvasTexture(this.faceCanvas);this.face.colorSpace=THREE.SRGBColorSpace;URL.revokeObjectURL(url);};img.src=url;}
+  setFace(file:File){const url=URL.createObjectURL(file);const img=new Image();img.onload=()=>{this.faceImage=img;this.faceCanvas.width=512;this.faceCanvas.height=512;const c=this.faceCanvas.getContext('2d')!;c.fillStyle='#f4d2bc';c.fillRect(0,0,512,512);const s=Math.min(512/img.width,512/img.height);c.drawImage(img,(512-img.width*s)/2,(512-img.height*s)/2,img.width*s,img.height*s);this.face?.dispose();this.face=new THREE.CanvasTexture(this.faceCanvas);this.face.colorSpace=THREE.SRGBColorSpace;if(this.faceMesh){const material=this.faceMesh.material as THREE.MeshBasicMaterial;material.map=this.face;material.color.set('#ffffff');material.needsUpdate=true;}URL.revokeObjectURL(url);};img.src=url;}
   private soundTick(freq:number){if(!this.sound)return;try{this.audio??=new AudioContext();const o=this.audio.createOscillator(),g=this.audio.createGain();o.frequency.value=freq;o.type='sine';g.gain.setValueAtTime(.035,this.audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,this.audio.currentTime+.12);o.connect(g);g.connect(this.audio.destination);o.start();o.stop(this.audio.currentTime+.13);}catch{}}
   dispose(){cancelAnimationFrame(this.raf);this.resize?.disconnect();this.renderer.domElement.removeEventListener('pointerdown',this.down);window.removeEventListener('pointermove',this.move);window.removeEventListener('pointerup',this.up);this.world.bodies.slice().forEach(b=>this.world.removeBody(b));this.renderer.dispose();this.face?.dispose();this.audio?.close();this.host.removeChild(this.renderer.domElement);}
 }
