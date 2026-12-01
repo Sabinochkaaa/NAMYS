@@ -1,0 +1,69 @@
+import { Link, NavLink, Outlet } from 'react-router-dom';
+import { useI18n } from '../i18n';
+import { useConfig } from '../config';
+import { isTelegram } from '../lib/telegram';
+
+/** «Быстрый выход»: стирает историю вкладки и уводит на нейтральный сайт (ТЗ 4.2) */
+export function quickExit() {
+  try {
+    sessionStorage.clear();
+    history.replaceState(null, '', '/');
+  } catch { /* noop */ }
+  document.body.innerHTML = '';
+  location.replace('https://www.google.com/search?q=%D0%BF%D0%BE%D0%B3%D0%BE%D0%B4%D0%B0');
+}
+
+export function Header() {
+  const { t, lang, setLang } = useI18n();
+  return (
+    <header className="header">
+      <div className="wrap">
+        <Link to="/" className="logo" aria-label="NAMYS">
+          <b>NAMYS</b>
+          <span>{t.brandLine}</span>
+        </Link>
+        <nav className="nav" aria-label="main">
+          <NavLink to="/report" className="hide-m">{t.nav_report}</NavLink>
+          <NavLink to="/status" className="hide-m">{t.nav_status}</NavLink>
+          <NavLink to="/stats" className="hide-m">{t.nav_stats}</NavLink>
+          <button className="lang" onClick={() => setLang(lang === 'ru' ? 'kk' : 'ru')} lang={lang === 'ru' ? 'kk' : 'ru'}>
+            {t.langSwitch}
+          </button>
+          <button className="exit" onClick={quickExit} title={t.quickExitHint}>{t.quickExit}</button>
+        </nav>
+      </div>
+    </header>
+  );
+}
+
+export function Footer() {
+  const { t } = useI18n();
+  return (
+    <footer className="footer">
+      <div className="wrap">
+        <div className="links">
+          <Link to="/privacy">{t.footer_privacy}</Link>
+          <Link to="/rules">{t.footer_rules}</Link>
+          <Link to="/stats">{t.nav_stats}</Link>
+          {!isTelegram() && <a href="/admin">{t.footer_staff}</a>}
+        </div>
+        <p>{t.footer_legal}</p>
+      </div>
+    </footer>
+  );
+}
+
+export function Layout() {
+  const { t } = useI18n();
+  const cfg = useConfig();
+  return (
+    <>
+      {cfg?.pilotMode && (
+        <div className="pilot" role="status"><div className="wrap">{t.pilot}</div></div>
+      )}
+      <Header />
+      <main id="main"><Outlet /></main>
+      <Footer />
+    </>
+  );
+}
