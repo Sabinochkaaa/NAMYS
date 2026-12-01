@@ -275,7 +275,7 @@ export function buildCharacter(p: CharacterParams): Parts {
     seam,
     stuffing,
     face: {
-      setPhoto(texture) { const material = headMesh.material as THREE.MeshPhysicalMaterial; material.map = texture; material.needsUpdate = true; },
+      setPhoto(texture) { const material = headMesh.material as THREE.MeshPhysicalMaterial; material.map = texture; material.color.set(texture ? '#FFFFFF' : p.skin); material.needsUpdate = true; },
       setExpression(e) {
         smile.visible = e === 'smile';
         open.visible = e === 'surprised';
