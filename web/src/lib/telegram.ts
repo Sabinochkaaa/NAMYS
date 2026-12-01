@@ -1,45 +1,39 @@
-/**
- * Telegram Mini App: скрипт Telegram подгружается только если страница открыта внутри Telegram,
- * чтобы обычные посетители сайта не обращались к сторонним серверам.
+/*
+ * Telegram Mini App без загрузки SDK с telegram.org (ADR-0006): платформа передаёт данные запуска
+ * в адресе (#tgWebAppData=…), а события отправляются по документированному протоколу Mini Apps
+ * (TelegramWebviewProxy / postMessage). Так ни одна страница NAMYS не обращается к стороннему CDN.
+ * initData используется только для включения уведомлений и не сохраняется.
  */
-interface TgWebApp {
-  initData: string;
-  colorScheme: 'light' | 'dark';
-  ready(): void;
-  expand(): void;
-  close(): void;
-  openLink(url: string): void;
-  onEvent(e: string, cb: () => void): void;
-  setHeaderColor?(c: string): void;
-  setBackgroundColor?(c: string): void;
+const hash = new URLSearchParams(location.hash.slice(1));
+const launchedInTelegram = hash.has('tgWebAppData') || hash.has('tgWebAppPlatform');
+const initData = hash.get('tgWebAppData') ?? '';
+
+function postEvent(type: string, data: unknown = {}) {
+  const w = window as any;
+  try {
+    if (w.TelegramWebviewProxy?.postEvent) w.TelegramWebviewProxy.postEvent(type, JSON.stringify(data));
+    else if (w.external?.notify) w.external.notify(JSON.stringify({ eventType: type, eventData: data }));
+    else if (window.parent !== window) window.parent.postMessage(JSON.stringify({ eventType: type, eventData: data }), 'https://web.telegram.org');
+  } catch { /* вне Telegram — ничего не делаем */ }
 }
 
-const launchedInTelegram = /tgWebAppData|tgWebAppPlatform/.test(location.hash + location.search);
-let webApp: TgWebApp | null = null;
+export const isTelegram = () => launchedInTelegram;
+export const telegramInitData = () => initData;
 
-export function isTelegram() {
-  return launchedInTelegram;
-}
-
-export function tg() {
-  return webApp;
-}
-
-export async function initTelegram(): Promise<void> {
+export function initTelegram() {
   if (!launchedInTelegram) return;
-  await new Promise<void>((resolve) => {
-    const s = document.createElement('script');
-    s.src = 'https://telegram.org/js/telegram-web-app.js';
-    s.onload = () => resolve();
-    s.onerror = () => resolve();
-    document.head.appendChild(s);
-  });
-  webApp = (window as any).Telegram?.WebApp ?? null;
-  if (!webApp) return;
-  webApp.ready();
-  webApp.expand();
-  const apply = () => document.documentElement.setAttribute('data-theme', webApp!.colorScheme);
-  apply();
-  webApp.onEvent('themeChanged', apply);
+  // убираем данные запуска из адресной строки, чтобы они не попали в историю и скриншоты
+  try { history.replaceState(null, '', location.pathname + location.search); } catch { /* noop */ }
+  postEvent('web_app_ready');
+  postEvent('web_app_expand');
+  try {
+    const theme = JSON.parse(hash.get('tgWebAppThemeParams') ?? '{}');
+    if (theme.bg_color && /^#0|^#1|^#2/.test(theme.bg_color)) document.documentElement.setAttribute('data-theme', 'dark');
+  } catch { /* noop */ }
   document.documentElement.classList.add('in-telegram');
+}
+
+export function openExternal(url: string) {
+  if (launchedInTelegram) postEvent('web_app_open_link', { url });
+  else window.open(url, '_blank', 'noopener,noreferrer');
 }

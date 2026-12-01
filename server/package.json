@@ -6,7 +6,9 @@
     "build": "tsc -p tsconfig.json",
     "start": "node dist/index.js",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "seed:demo": "node dist/scripts/seed-demo.js",
+    "seed:demo:dev": "tsx src/scripts/seed-demo.ts"
   },
   "license": "ISC",
   "dependencies": {

@@ -25,7 +25,8 @@ export interface MapProps {
   /** клик по региону (без перетаскивания) */
   onSelect?: (key: string) => void;
   /** палитра: индиго (обращения NAMYS) или бронза (официальная статистика) */
-  tone?: 'ink' | 'bronze';
+  tone?: 'ink' | 'civic';
+  fallbackText?: string;
 }
 
 function cssVar(name: string, fallback: string) {
@@ -33,7 +34,7 @@ function cssVar(name: string, fallback: string) {
   return v || fallback;
 }
 
-export function KzMap3D({ values, label, format, idle = false, height = 460, selected = null, onSelect, tone = 'ink' }: MapProps) {
+export function KzMap3D({ values, label, format, idle = false, height = 460, selected = null, onSelect, tone = 'ink', fallbackText = '' }: MapProps) {
   const host = useRef<HTMLDivElement>(null);
   const tip = useRef<HTMLDivElement>(null);
   const valuesRef = useRef({ values, idle, label, format, selected, onSelect });
@@ -89,17 +90,17 @@ export function KzMap3D({ values, label, format, idle = false, height = 460, sel
       const world = new T3.Group();
       scene.add(world);
 
-      const ink = new T3.Color(cssVar('--ink', '#211747'));
-      const paper = new T3.Color(cssVar('--card', '#ffffff'));
-      const gold = new T3.Color(cssVar('--gold', '#d99a1e'));
+      const ink = new T3.Color('#211747');
+      const paper = new T3.Color(cssVar('--surface', '#ffffff'));
+      const gold = new T3.Color('#B88746');
       const dark = document.documentElement.getAttribute('data-theme') === 'dark'
         || (!document.documentElement.getAttribute('data-theme') && matchMedia('(prefers-color-scheme: dark)').matches);
       // шкала: светлая бумага → фиолетовый → индиго бренда
-      const bronze = tone === 'bronze';
-      const low = new T3.Color(bronze ? (dark ? '#3b3226' : '#efe7d6') : dark ? '#3a3566' : '#ebe9f6');
-      const mid = new T3.Color(bronze ? (dark ? '#a8822f' : '#c9a24a') : dark ? '#8b7fe0' : '#7a6fd0');
-      const high = bronze ? new T3.Color(dark ? '#f3d58f' : '#6b4a12') : dark ? new T3.Color('#f0b94a') : ink;
-      const accent = bronze ? new T3.Color(dark ? '#9cc3e8' : '#211747') : gold;
+      const civic = tone === 'civic';
+      const low = new T3.Color(civic ? (dark ? '#2A2649' : '#E9E7DD') : dark ? '#3a3566' : '#ebe9f6');
+      const mid = new T3.Color(civic ? (dark ? '#2F8C88' : '#7FBDB8') : dark ? '#8b7fe0' : '#7a6fd0');
+      const high = civic ? new T3.Color(dark ? '#9FE3DF' : '#211747') : dark ? new T3.Color('#f0b94a') : ink;
+      const accent = civic ? new T3.Color('#B88746') : gold;
       const scale = (t: number) => (t < 0.5 ? low.clone().lerp(mid, t * 2) : mid.clone().lerp(high, (t - 0.5) * 2));
 
       type Region = { f: Feature; mesh: THREE.Mesh; mat: THREE.MeshStandardMaterial; edge: THREE.LineSegments; target: number; cur: number; delay: number; lift: number };
@@ -285,7 +286,7 @@ export function KzMap3D({ values, label, format, idle = false, height = 460, sel
 
     // грузим three.js только когда карта близко к экрану
     const lazy = new IntersectionObserver(([e]) => {
-      if (e.isIntersecting) { lazy.disconnect(); start(); }
+      if (e.isIntersecting) { lazy.disconnect(); start().catch(() => setState('nogl')); }
     }, { rootMargin: '300px' });
     lazy.observe(el);
 
@@ -295,7 +296,7 @@ export function KzMap3D({ values, label, format, idle = false, height = 460, sel
   return (
     <div className={`kzmap ${state}`} ref={host} style={{ height }}>
       <div className="kzmap-tip" ref={tip} hidden />
-      {state === 'nogl' && <p className="kzmap-fallback">3D-карта недоступна в этом браузере. Данные по регионам — в списке ниже.</p>}
+      {state === 'nogl' && <p className="kzmap-fallback">{fallbackText}</p>}
     </div>
   );
 }

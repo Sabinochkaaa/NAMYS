@@ -3,14 +3,16 @@ import QRCode from 'qrcode';
 import { api, ApiError } from '../lib/api';
 import { createOrgKey, unlockOrgKey, type OrgKeyRow } from '../lib/crypto';
 import { keystore } from './keystore';
+import { Mark } from '../components/Logo';
 
-export interface Me { staff: { id: string; name: string; email: string; role: 'admin' | 'moderator' | 'lawyer' } | null; stage: 'password' | 'full' | null; idleMinutes: number }
+export type Role = 'admin' | 'moderator' | 'lawyer' | 'auditor';
+export interface Me { staff: { id: string; name: string; email: string; role: Role } | null; stage: 'password' | 'full' | null; idleMinutes: number; stepUpValid: boolean; permissions: string[] }
 
 function Shell({ title, children, sub }: { title: string; sub?: string; children: React.ReactNode }) {
   return (
     <main className="auth">
       <div className="auth-box">
-        <p className="logo"><b>NAMYS</b><span>панель проверки</span></p>
+        <p className="auth-logo"><Mark size={34} /><b>NAMYS</b><span>рабочее место сотрудника</span></p>
         <h1>{title}</h1>
         {sub && <p className="muted" style={{ marginBottom: 24 }}>{sub}</p>}
         {children}
@@ -37,7 +39,7 @@ export function Setup({ onDone }: { onDone: () => void }) {
     <Shell title="Первичная настройка" sub="Создайте учётную запись администратора. Токен настройки напечатан в журнале сервера при запуске.">
       <form onSubmit={async (e) => {
         e.preventDefault();
-        try { await api('/api/admin/setup', { body: f }); onDone(); } catch (ex) { setErr(msg(ex)); }
+        try { await api('/api/v1/staff/setup', { body: f }); onDone(); } catch (ex) { setErr(msg(ex)); }
       }}>
         <label className="field"><span className="lbl">Токен настройки</span><input type="text" value={f.setupToken} onChange={(e) => setF({ ...f, setupToken: e.target.value.trim() })} required autoComplete="off" /></label>
         <label className="field"><span className="lbl">Имя</span><input type="text" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} required /></label>
@@ -58,7 +60,7 @@ export function Login({ onPassword }: { onPassword: (needEnroll: boolean) => voi
     <Shell title="Вход для сотрудников">
       <form onSubmit={async (e) => {
         e.preventDefault();
-        try { const r = await api('/api/admin/login', { body: { email, password } }); onPassword(r.needEnroll); } catch (ex) { setErr(msg(ex)); }
+        try { const r = await api('/api/v1/staff/login', { body: { email, password } }); onPassword(r.needEnroll); } catch (ex) { setErr(msg(ex)); }
       }}>
         <label className="field"><span className="lbl">E-mail</span><input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="username" /></label>
         <label className="field"><span className="lbl">Пароль</span><input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" /></label>
@@ -77,7 +79,7 @@ export function Invite({ onDone }: { onDone: () => void }) {
     <Shell title="Приглашение в NAMYS" sub="Задайте пароль. Затем подключите приложение для двухфакторной аутентификации.">
       <form onSubmit={async (e) => {
         e.preventDefault();
-        try { await api('/api/admin/invite/accept', { body: { invite, password } }); history.replaceState(null, '', '/admin'); onDone(); } catch (ex) { setErr(msg(ex)); }
+        try { await api('/api/v1/staff/invite/accept', { body: { invite, password } }); history.replaceState(null, '', location.pathname.startsWith('/admin') ? '/admin' : '/'); onDone(); } catch (ex) { setErr(msg(ex)); }
       }}>
         <label className="field"><span className="lbl">Новый пароль</span><span className="hint">Не короче 12 символов.</span>
           <input type="password" minLength={12} value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="new-password" /></label>
@@ -95,7 +97,7 @@ export function Totp({ enroll, onDone }: { enroll: boolean; onDone: () => void }
   const [err, setErr] = useState('');
   useEffect(() => {
     if (!enroll) return;
-    api('/api/admin/totp/enroll', { body: {} }).then(async (r) => {
+    api('/api/v1/staff/totp/enroll', { body: {} }).then(async (r) => {
       setSecret(r.secret);
       setQr(await QRCode.toDataURL(r.otpauth, { margin: 1, width: 220 }));
     }).catch((e) => setErr(msg(e)));
@@ -111,7 +113,7 @@ export function Totp({ enroll, onDone }: { enroll: boolean; onDone: () => void }
       )}
       <form onSubmit={async (e) => {
         e.preventDefault();
-        try { await api('/api/admin/totp/verify', { body: { token } }); onDone(); } catch (ex) { setErr(msg(ex)); }
+        try { await api('/api/v1/staff/totp/verify', { body: { token } }); onDone(); } catch (ex) { setErr(msg(ex)); }
       }}>
         <label className="field"><span className="lbl">Код</span>
           <input type="text" inputMode="numeric" pattern="\d{6}" maxLength={6} value={token} onChange={(e) => setToken(e.target.value.replace(/\D/g, ''))} required autoComplete="one-time-code" autoFocus /></label>
@@ -129,7 +131,7 @@ export function KeySetup({ onDone }: { onDone: () => void }) {
   const [err, setErr] = useState('');
   return (
     <Shell title="Ключи шифрования"
-      sub="Создайте два пароля. Первый открывает тексты обращений и файлы — его знают все проверяющие. Второй открывает контакты заявителей в конфиденциальном режиме — только юристы. Пароли не хранятся на сервере: если потерять оба, расшифровать обращения будет невозможно.">
+      sub="Создайте два пароля и передайте их сотрудникам по защищённому каналу. Первый открывает тексты обращений и файлы — модераторам и юристам. Второй — отдельный ключевой домен для контактов конфиденциального режима, только юристам. Пароли не хранятся на сервере: утрата пароля означает утрату доступа к данным (ADR-0003).">
       <form onSubmit={async (e) => {
         e.preventDefault();
         if (p1.a.length < 16 || p2.a.length < 16) return setErr('Каждый пароль — не короче 16 символов. Удобно взять 4–5 случайных слов.');
@@ -138,7 +140,7 @@ export function KeySetup({ onDone }: { onDone: () => void }) {
         setBusy(true);
         try {
           const keys = [await createOrgKey('reports', p1.a), await createOrgKey('contacts', p2.a)];
-          await api('/api/admin/keys', { body: keys });
+          await api('/api/v1/staff/keys', { body: keys });
           onDone();
         } catch (ex) { setErr(msg(ex)); } finally { setBusy(false); }
       }}>
@@ -163,7 +165,7 @@ export function Unlock({ me, onDone }: { me: Me; onDone: () => void }) {
   const [p2, setP2] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
-  useEffect(() => { api('/api/admin/keys').then((r) => setRows(r.keys)); }, []);
+  useEffect(() => { api('/api/v1/staff/keys').then((r) => setRows(r.keys)); }, []);
   const contactsRow = rows.find((r) => r.purpose === 'contacts');
   return (
     <Shell title="Откройте ключ" sub="Пароль ключа нужен, чтобы расшифровать обращения в этом браузере. Он не отправляется на сервер.">
@@ -185,7 +187,7 @@ export function Unlock({ me, onDone }: { me: Me; onDone: () => void }) {
       }}>
         <label className="field"><span className="lbl">Пароль ключа обращений</span>
           <input type="password" value={p1} onChange={(e) => setP1(e.target.value)} required autoComplete="off" autoFocus /></label>
-        {contactsRow && me.staff?.role !== 'moderator' && (
+        {contactsRow && me.staff?.role === 'lawyer' && (
           <label className="field"><span className="lbl">Пароль ключа контактов</span><span className="hint">Можно оставить пустым, если сейчас контакты не нужны.</span>
             <input type="password" value={p2} onChange={(e) => setP2(e.target.value)} autoComplete="off" /></label>
         )}

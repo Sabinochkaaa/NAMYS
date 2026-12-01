@@ -4,366 +4,493 @@ import { useI18n } from '../i18n';
 import { freshConfig, useConfig } from '../config';
 import { api, ApiError, solvePow, uploadFile } from '../lib/api';
 import { deriveReporter, generateCode, generatePhrase, ready, sealJson, toB64 } from '../lib/crypto';
-import { ACCEPT, formatSize, stripOnDevice } from '../lib/files';
-import { useDecode, useEncrypting } from '../lib/motion';
-import { Stamp } from '../components/Seal';
-import { CATEGORIES, REGIONS, SPHERES } from '../constants';
+import { formatSize, stripOnDevice } from '../lib/files';
+import { onWipe } from '../lib/memory';
+import { isTelegram, openExternal } from '../lib/telegram';
+import { makeMemo } from '../lib/memo';
+import { ACCEPT, ALLOWED_EXT, CATEGORIES, REGIONS } from '../constants';
 
-
+/*
+ * Подача обращения (ТЗ v2.0, п. 4.1): вводная → 4 шага → сводка → код и фраза.
+ * Черновик живёт только в памяти этого компонента: без localStorage/sessionStorage/IndexedDB.
+ */
+type Mode = 'anonymous' | 'confidential' | 'open';
 interface Draft {
   category: string; sphere: string; org: string; region: string; city: string; period: string;
   description: string; persons: string; links: string;
-  anonymity: 'anonymous' | 'confidential' | 'open'; contactName: string; contact: string; agree: boolean;
+  anonymity: Mode; contactName: string; contact: string; consent: boolean; legal: boolean;
 }
 const EMPTY: Draft = {
   category: '', sphere: 'other', org: '', region: '', city: '', period: '', description: '', persons: '', links: '',
-  anonymity: 'anonymous', contactName: '', contact: '', agree: false,
+  anonymity: 'anonymous', contactName: '', contact: '', consent: false, legal: false,
 };
-
-interface Done { code: string; phrase: string; filesOk: number; filesTotal: number; fileErrors: string[] }
+interface RefItem { kind: string; key: string; label_ru: string; label_kk: string }
+type Errors = Partial<Record<keyof Draft | 'files', string>>;
+interface FileItem { id: string; file: File; state: 'ready' | 'uploading' | 'ok' | 'error'; progress: number; error?: string }
+interface Submitted { code: string; phrase: string; uploadToken: string }
 
 export default function Report() {
   const { t, lang } = useI18n();
   const cfg = useConfig();
-  const nav = useNavigate();
-  // Черновик живёт только в памяти компонента (ТЗ 4.2): без localStorage и cookies
+  const [started, setStarted] = useState(false);
   const [d, setD] = useState<Draft>(() => {
-    // переход с карты: /report?region=astana — регион уже выбран
     const r = new URLSearchParams(location.search).get('region');
     return r && REGIONS.includes(r) ? { ...EMPTY, region: r } : EMPTY;
   });
-  const [step, setStep] = useState(1);
-  const [dir, setDir] = useState<'fwd' | 'back'>('fwd');
-  const [files, setFiles] = useState<File[]>([]);
-  const [err, setErr] = useState('');
+  const [step, setStep] = useState(1); // 5 — сводка
+  const [errors, setErrors] = useState<Errors>({});
+  const [files, setFiles] = useState<FileItem[]>([]);
   const [busy, setBusy] = useState('');
-  const [done, setDone] = useState<Done | null>(null);
-  const top = useRef<HTMLDivElement>(null);
-  const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setD((p) => ({ ...p, [k]: v }));
+  const [formError, setFormError] = useState('');
+  const [submitted, setSubmitted] = useState<Submitted | null>(null);
+  const [spheres, setSpheres] = useState<RefItem[]>([]);
+  const attempt = useRef<{ code: string; phrase: string } | null>(null);
+  const top = useRef<HTMLHeadingElement>(null);
+  const set = <K extends keyof Draft>(k: K, v: Draft[K]) => { setD((p) => ({ ...p, [k]: v })); setErrors((e) => ({ ...e, [k]: undefined })); };
 
-  useEffect(() => { top.current?.scrollIntoView({ block: 'start' }); }, [step, done]);
+  useEffect(() => onWipe(() => { setD(EMPTY); setFiles([]); setSubmitted(null); attempt.current = null; }), []);
   useEffect(() => {
-    if (!busy && !done) return;
+    api<{ items: RefItem[] }>('/api/v1/reference').then((r) => setSpheres(r.items.filter((i) => i.kind === 'sphere'))).catch(() => {});
+  }, []);
+  useEffect(() => { if (started) top.current?.focus(); }, [step, started, submitted]);
+  // предупреждение о потере введённого при закрытии вкладки
+  useEffect(() => {
+    if (!started || submitted) return;
     const h = (e: BeforeUnloadEvent) => { e.preventDefault(); };
     window.addEventListener('beforeunload', h);
     return () => window.removeEventListener('beforeunload', h);
-  }, [busy, done]);
+  }, [started, submitted]);
 
   const maxFiles = cfg?.maxFiles ?? 10;
   const maxMb = cfg?.maxFileMb ?? 20;
+  const label = (i: RefItem) => (lang === 'kk' ? i.label_kk : i.label_ru);
+  const sphereLabel = (k: string) => { const i = spheres.find((x) => x.key === k); return i ? label(i) : k; };
+  const links = () => d.links.split('\n').map((s) => s.trim()).filter(Boolean);
 
-  function validate(s: number) {
-    if (s === 1 && !d.category) return t.s1_hint;
+  function validate(s: number): Errors {
+    const e: Errors = {};
+    if (s === 1 && !d.category) e.category = t.form.err.category;
     if (s === 2) {
-      if (!d.region) return t.err_region;
-      if (d.description.trim().length < 50) return t.err_desc;
+      if (!d.region) e.region = t.form.err.region;
+      const n = d.description.trim().length;
+      if (n < 50 || n > 5000) e.description = t.form.err.desc;
     }
+    if (s === 3 && links().some((l) => !/^https:\/\/[^\s]+$/i.test(l))) e.links = t.form.s3.badLink;
     if (s === 4) {
-      if (d.anonymity !== 'anonymous' && d.contact.trim().length < 5) return t.err_contact;
-      if (!d.agree) return t.err_agree;
+      if (d.anonymity !== 'anonymous' && d.contact.trim().length < 5) e.contact = t.form.err.contact;
+      if (d.anonymity === 'open' && d.contactName.trim().length < 2) e.contactName = t.form.err.name;
+      if (d.anonymity !== 'anonymous' && !d.consent) e.consent = t.form.err.consent;
+      if (!d.legal) e.legal = t.form.err.legal;
     }
-    return '';
+    return e;
   }
-  function next() {
-    const e = validate(step);
-    setErr(e);
-    if (!e) { setDir('fwd'); setStep(step + 1); }
+  function go(to: number) {
+    if (to > step) {
+      for (let s = step; s < to; s++) {
+        const e = validate(s);
+        if (Object.keys(e).length) { setErrors(e); setStep(s); return; }
+      }
+    }
+    setErrors({});
+    setStep(to);
+  }
+
+  function addFiles(list: FileList | null) {
+    if (!list) return;
+    const add: FileItem[] = [];
+    const errs: string[] = [];
+    for (const f of Array.from(list)) {
+      if (files.length + add.length >= maxFiles) { errs.push(t.form.s3.tooMany(maxFiles)); break; }
+      if (!ALLOWED_EXT.test(f.name)) { errs.push(t.form.s3.badType(f.name)); continue; }
+      if (f.size > maxMb * 1024 * 1024) { errs.push(t.form.s3.tooBig(f.name, maxMb)); continue; }
+      add.push({ id: crypto.randomUUID(), file: f, state: 'ready', progress: 0 });
+    }
+    setFiles((p) => [...p, ...add]);
+    setErrors((e) => ({ ...e, files: errs.join(' · ') || undefined }));
+  }
+
+  async function uploadAll(token: string, items: FileItem[]) {
+    for (const item of items) {
+      setFiles((p) => p.map((x) => (x.id === item.id ? { ...x, state: 'uploading', progress: 0, error: undefined } : x)));
+      try {
+        const clean = await stripOnDevice(item.file);
+        await uploadFile('/api/v1/reports/files', clean.blob, clean.name, { 'x-upload-token': token },
+          (p) => setFiles((ps) => ps.map((x) => (x.id === item.id ? { ...x, progress: p } : x))));
+        setFiles((p) => p.map((x) => (x.id === item.id ? { ...x, state: 'ok', progress: 1 } : x)));
+      } catch (ex) {
+        const code = (ex as ApiError).code;
+        setFiles((p) => p.map((x) => (x.id === item.id ? { ...x, state: 'error', error: t.form.fileErrors[code] ?? t.form.fileErrors.network } : x)));
+      }
+    }
   }
 
   async function submit() {
     const e = validate(4);
-    setErr(e);
-    if (e) return;
+    if (Object.keys(e).length) { setErrors(e); setStep(4); return; }
+    setFormError('');
     try {
       const conf = await freshConfig();
-      if (!conf.keys.reports || (d.anonymity !== 'anonymous' && !conf.keys.contacts)) { setErr(t.err_not_configured); return; }
-      setBusy(t.sending_pow);
-      const { challenge, difficulty } = await api('/api/pow');
+      if (!conf.keys.reports || (d.anonymity !== 'anonymous' && !conf.keys.contacts)) { setFormError(t.errors.not_configured); return; }
+      setBusy(t.form.sending.pow);
+      const { challenge, difficulty } = await api('/api/v1/pow');
       const nonce = await solvePow(challenge, difficulty);
-
-      setBusy(t.sending_keys);
+      setBusy(t.form.sending.keys);
       await ready();
-      const body = {
-        org: d.org.trim(), city: d.city.trim(), description: d.description.trim(), persons: d.persons.trim(),
-        links: d.links.split('\n').map((s) => s.trim()).filter(Boolean).slice(0, 20),
-      };
+      const body = { org: d.org.trim(), city: d.city.trim(), description: d.description.trim(), persons: d.persons.trim(), links: links().slice(0, 20) };
       const contact = d.anonymity === 'anonymous' ? null : { name: d.contactName.trim(), contact: d.contact.trim() };
 
-      let code = '', phrase = '', uploadToken = '';
-      for (let attempt = 0; attempt < 3 && !uploadToken; attempt++) {
-        code = generateCode();
-        phrase = generatePhrase();
-        const keys = await deriveReporter(code, phrase);
-        setBusy(t.sending_send);
+      let token = '';
+      // код и фраза создаются один раз: повтор после сбоя сети отправляет те же значения (идемпотентность)
+      for (let i = 0; i < 3 && !token; i++) {
+        attempt.current ??= { code: generateCode(), phrase: generatePhrase() };
+        const keys = await deriveReporter(attempt.current.code, attempt.current.phrase);
+        setBusy(t.form.sending.send);
         try {
-          const r = await api('/api/reports', {
+          const r = await api('/api/v1/reports', {
             body: {
-              code, authSecret: keys.authSecret, reporterPk: toB64(keys.publicKey),
+              code: attempt.current.code, authSecret: keys.authSecret, reporterPk: toB64(keys.publicKey),
               category: d.category, sphere: d.sphere, region: d.region, eventPeriod: d.period.trim() || null,
-              anonymity: d.anonymity, lang,
+              anonymity: d.anonymity, consentVersion: conf.consentVersion, lang,
               bodyCt: sealJson(body, conf.keys.reports),
               contactCt: contact ? sealJson(contact, conf.keys.contacts!) : null,
               pow: { challenge, nonce },
             },
           });
-          uploadToken = r.uploadToken;
+          token = r.uploadToken;
         } catch (ex) {
-          if (!(ex instanceof ApiError && ex.code === 'code_taken')) throw ex;
-        }
-        keys.privateKey.fill(0);
-      }
-
-      const fileErrors: string[] = [];
-      let ok = 0;
-      for (let i = 0; i < files.length; i++) {
-        setBusy(t.sending_files(i + 1, files.length));
-        try {
-          const clean = await stripOnDevice(files[i]);
-          await uploadFile('/api/reports/files', clean.blob, clean.name, { 'x-upload-token': uploadToken });
-          ok++;
-        } catch (ex) {
-          fileErrors.push(`${files[i].name}: ${t.file_errors[(ex as ApiError).code] ?? t.err_network}`);
+          if (ex instanceof ApiError && ex.code === 'code_taken') { attempt.current = null; continue; }
+          throw ex;
+        } finally {
+          keys.privateKey.fill(0);
         }
       }
-      setFiles([]);
+      if (!token || !attempt.current) throw new ApiError(0, 'generic');
+      const sub = { ...attempt.current, uploadToken: token };
       setD(EMPTY);
-      setDone({ code, phrase, filesOk: ok, filesTotal: files.length, fileErrors });
+      setSubmitted(sub); // экран с кодом показываем сразу; файлы догружаются с прогрессом
+      setBusy('');
+      if (files.length) await uploadAll(token, files.filter((f) => f.state !== 'ok'));
     } catch (ex) {
       const c = (ex as ApiError).code;
-      setErr(c === 'rate_limited' ? t.err_rate : c === 'not_configured' ? t.err_not_configured : t.err_network);
+      setFormError(t.errors[c] ?? t.errors.generic);
     } finally {
       setBusy('');
     }
   }
 
-  if (done) return <DoneScreen done={done} onFinish={() => nav('/status')} />;
+  if (submitted) {
+    return <DoneScreen sub={submitted} files={files} onRetry={(items) => uploadAll(submitted.uploadToken, items)} headingRef={top} />;
+  }
 
-  const stepTitles = [t.s1_title, t.s2_title, t.s3_title, t.s4_title];
+  const fieldProps = (k: keyof Draft) => ({
+    id: `f-${k}`,
+    'aria-invalid': errors[k] ? true : undefined,
+    'aria-describedby': [`h-${k}`, errors[k] ? `e-${k}` : ''].filter(Boolean).join(' '),
+  });
+  const Err = ({ k }: { k: keyof Draft }) => (errors[k] ? <p className="field-error" id={`e-${k}`}>{errors[k]}</p> : null);
 
-  return (
-    <div className="form-page" ref={top}>
-      <div className="wrap form-wrap">
-        <div className="anon">{t.anon_badge}</div>
-        <div className="progress" aria-hidden="true">
-          {[1, 2, 3, 4].map((i) => <span key={i} className={i <= step ? 'on' : ''} />)}
+  if (!started) {
+    return (
+      <div className="wrap page page-narrow">
+        <h1 ref={top} tabIndex={-1} style={{ fontSize: 'clamp(30px,4vw,44px)', marginBottom: 20 }}>{t.form.intro.title}</h1>
+        {isTelegram() && (
+          <div className="notice warn" role="note">
+            <p style={{ margin: '0 0 8px' }}>{t.form.intro.tg}</p>
+            <button type="button" className="btn ghost small" onClick={() => openExternal(location.origin + '/report')}>{t.form.intro.tgOpen}</button>
+          </div>
+        )}
+        <div className="panel">
+          <ul style={{ margin: 0, paddingLeft: 20, display: 'grid', gap: 10 }}>{t.form.intro.points.map((p) => <li key={p}>{p}</li>)}</ul>
+          <div className="form-actions">
+            <Link to="/limits" className="btn ghost">{t.form.intro.limits}</Link>
+            <button type="button" className="btn primary" onClick={() => setStarted(true)}>{t.form.intro.start}</button>
+          </div>
         </div>
-        <p className="step-label">{t.step} {step} {t.of} 4: {t.steps[step - 1]}</p>
-        <div key={step} className={`step-body ${dir}`}>
-        <h1>{stepTitles[step - 1]}</h1>
+      </div>
+    );
+  }
 
+  const stepTitles = [t.form.s1.title, t.form.s2.title, t.form.s3.title, t.form.s4.title, t.form.review.title];
+  return (
+    <div className="wrap page page-narrow">
+      <ol className="stepper" aria-label={t.form.title}>
+        {t.form.steps.map((s, i) => (
+          <li key={s} aria-current={step === i + 1 ? 'step' : undefined} className={step > i + 1 ? 'done' : ''}><span>{s}</span></li>
+        ))}
+      </ol>
+      <p className="muted small" style={{ margin: '0 0 6px' }}>{step <= 4 ? t.form.stepOf(step) : ''}</p>
+      <h1 ref={top} tabIndex={-1} style={{ fontSize: 'clamp(28px,3.6vw,40px)', marginBottom: 20 }}>{stepTitles[step - 1]}</h1>
+
+      {formError && <div className="notice error" role="alert">{formError}</div>}
+
+      <form className="panel" onSubmit={(e) => { e.preventDefault(); if (step < 5) go(step + 1); else submit(); }} noValidate>
         {step === 1 && (
-          <>
-            <p className="intro">{t.s1_hint}</p>
-            <div className="choices" role="radiogroup" aria-label={t.s1_title}>
+          <fieldset aria-describedby="h-category">
+            <legend className="sr-only">{t.form.steps[0]}</legend>
+            <p className="hint" id="h-category" style={{ marginBottom: 14 }}>{t.form.s1.hint}</p>
+            <div className="choices">
               {CATEGORIES.map((c) => (
-                <button type="button" key={c} role="radio" aria-checked={d.category === c} className="choice"
-                  onClick={() => { set('category', c); setErr(''); }}>
-                  <span className="dot" />
-                  <span><b>{t.categories[c][0]}</b><small>{t.categories[c][1]}</small></span>
-                </button>
+                <label className="choice" key={c}>
+                  <input type="radio" name="category" value={c} checked={d.category === c} onChange={() => set('category', c)} />
+                  <span><b>{t.categories[c][0]}</b><span>{t.categories[c][1]}</span></span>
+                </label>
               ))}
+            </div>
+            <Err k="category" />
+          </fieldset>
+        )}
+
+        {step === 2 && (
+          <>
+            <div className="row2">
+              <div className="field">
+                <label htmlFor="f-sphere">{t.form.s2.sphere}</label>
+                <select {...fieldProps('sphere')} value={d.sphere} onChange={(e) => set('sphere', e.target.value)}>
+                  {spheres.length ? spheres.map((s) => <option key={s.key} value={s.key}>{label(s)}</option>) : <option value="other">—</option>}
+                </select>
+                <span id="h-sphere" hidden />
+              </div>
+              <div className="field">
+                <label htmlFor="f-region">{t.form.s2.region}</label>
+                <select {...fieldProps('region')} value={d.region} onChange={(e) => set('region', e.target.value)} required>
+                  <option value="">{t.form.s2.regionPick}</option>
+                  {REGIONS.map((r) => <option key={r} value={r}>{t.regions[r]}</option>)}
+                </select>
+                <span id="h-region" hidden />
+                <Err k="region" />
+              </div>
+            </div>
+            <div className="field">
+              <label htmlFor="f-org">{t.form.s2.org}</label>
+              <input type="text" {...fieldProps('org')} value={d.org} maxLength={200} onChange={(e) => set('org', e.target.value)} autoComplete="off" />
+              <p className="hint" id="h-org">{t.form.s2.orgHint}</p>
+            </div>
+            <div className="row2">
+              <div className="field">
+                <label htmlFor="f-city">{t.form.s2.city}</label>
+                <input type="text" {...fieldProps('city')} value={d.city} maxLength={100} onChange={(e) => set('city', e.target.value)} autoComplete="off" />
+                <p className="hint" id="h-city">{t.form.s2.cityHint}</p>
+              </div>
+              <div className="field">
+                <label htmlFor="f-period">{t.form.s2.period}</label>
+                <input type="text" {...fieldProps('period')} value={d.period} maxLength={40} onChange={(e) => set('period', e.target.value)} autoComplete="off" />
+                <p className="hint" id="h-period">{t.form.s2.periodHint}</p>
+              </div>
+            </div>
+            <div className="field">
+              <label htmlFor="f-description">{t.form.s2.desc}</label>
+              <p className="hint" id="h-description">{t.form.s2.descHint}</p>
+              <textarea {...fieldProps('description')} value={d.description} maxLength={5000} onChange={(e) => set('description', e.target.value)} required />
+              <span className="counter" aria-live="polite">{t.form.s2.count(d.description.trim().length)}</span>
+              <Err k="description" />
+            </div>
+            <div className="field">
+              <label htmlFor="f-persons">{t.form.s2.persons}</label>
+              <p className="hint" id="h-persons">{t.form.s2.personsHint}</p>
+              <textarea {...fieldProps('persons')} value={d.persons} maxLength={2000} style={{ minHeight: 90 }} onChange={(e) => set('persons', e.target.value)} />
             </div>
           </>
         )}
 
-        {step === 2 && (
-          <div style={{ marginTop: 24 }}>
-            <div className="row2">
-              <label className="field">
-                <span className="lbl">{t.sphere}</span>
-                <span className="hint">&nbsp;</span>
-                <select value={d.sphere} onChange={(e) => set('sphere', e.target.value)}>
-                  {SPHERES.map((s) => <option key={s} value={s}>{t.spheres[s]}</option>)}
-                </select>
-              </label>
-              <label className="field">
-                <span className="lbl">{t.period}</span>
-                <span className="hint">{t.period_hint}</span>
-                <input type="text" maxLength={40} value={d.period} onChange={(e) => set('period', e.target.value)} />
-              </label>
-            </div>
-            <label className="field">
-              <span className="lbl">{t.org}</span>
-              <span className="hint">{t.org_hint}</span>
-              <input type="text" maxLength={300} value={d.org} onChange={(e) => set('org', e.target.value)} />
-            </label>
-            <div className="row2">
-              <label className="field">
-                <span className="lbl">{t.region}</span>
-                <select value={d.region} onChange={(e) => set('region', e.target.value)} required>
-                  <option value="">{t.region_pick}</option>
-                  {REGIONS.map((r) => <option key={r} value={r}>{t.regions[r]}</option>)}
-                </select>
-              </label>
-              <label className="field">
-                <span className="lbl">{t.city}</span>
-                <input type="text" maxLength={100} value={d.city} onChange={(e) => set('city', e.target.value)} />
-              </label>
-            </div>
-            <label className="field">
-              <span className="lbl">{t.desc}</span>
-              <span className="hint">{t.desc_hint}</span>
-              <textarea maxLength={5000} value={d.description} placeholder={t.desc_ph} onChange={(e) => set('description', e.target.value)} />
-              <span className="hint" style={{ marginTop: 6 }}>{t.desc_count(d.description.length)}</span>
-            </label>
-            <label className="field">
-              <span className="lbl">{t.persons}</span>
-              <span className="hint">{t.persons_hint}</span>
-              <input type="text" maxLength={500} value={d.persons} onChange={(e) => set('persons', e.target.value)} />
-            </label>
-          </div>
-        )}
-
         {step === 3 && (
-          <div style={{ marginTop: 16 }}>
-            <p className="intro">{t.s3_hint.replace('{n}', String(maxFiles)).replace('{mb}', String(maxMb))}</p>
-            <div className="notice">{t.s3_warning}</div>
-            <div className="notice safe">{t.s3_meta}</div>
+          <>
+            <p>{t.form.s3.lead}</p>
+            <div className="notice warn" role="note">{t.form.s3.warn}</div>
             <div className="drop">
-              <label className="btn ghost" style={{ cursor: 'pointer' }}>
-                {t.add_files}
-                <input type="file" multiple accept={ACCEPT} className="visually-hidden"
-                  onChange={(e) => {
-                    const picked = Array.from(e.target.files ?? []);
-                    setFiles((f) => [...f, ...picked].slice(0, maxFiles));
-                    e.target.value = '';
-                  }} />
-              </label>
-              {!files.length && <p className="small muted" style={{ marginTop: 12 }}>{t.no_files}</p>}
+              <label className="btn ghost" htmlFor="f-files" style={{ cursor: 'pointer' }}>{t.form.s3.pick}</label>
+              <input id="f-files" type="file" multiple accept={ACCEPT} className="sr-only" aria-describedby="h-files"
+                onChange={(e) => { addFiles(e.target.files); e.target.value = ''; }} />
+              <p className="hint" id="h-files" style={{ marginTop: 10 }}>{t.form.s3.formats(maxFiles, maxMb)}</p>
             </div>
+            {errors.files && <p className="field-error" role="alert">{errors.files}</p>}
             {files.length > 0 && (
-              <ul className="filelist">
-                {files.map((f, i) => (
-                  <li key={i}>
-                    <span>{f.name} <span className="muted">({formatSize(f.size)})</span>
-                      {f.size > maxMb * 1024 * 1024 && <span className="bad"> — {t.file_errors.file_too_large}</span>}
-                    </span>
-                    <button className="btn link" onClick={() => setFiles(files.filter((_, j) => j !== i))}>{t.remove}</button>
+              <ul className="files">
+                {files.map((f) => (
+                  <li key={f.id}>
+                    <span>{f.file.name}<br /><span className="meta">{formatSize(f.file.size, lang)}</span></span>
+                    <button type="button" className="linkbtn" onClick={() => setFiles((p) => p.filter((x) => x.id !== f.id))} aria-label={`${t.form.s3.remove}: ${f.file.name}`}>{t.form.s3.remove}</button>
                   </li>
                 ))}
               </ul>
             )}
-            <label className="field" style={{ marginTop: 28 }}>
-              <span className="lbl">{t.links}</span>
-              <span className="hint">{t.links_hint}</span>
-              <textarea style={{ minHeight: 90 }} maxLength={3000} value={d.links} onChange={(e) => set('links', e.target.value)} />
-            </label>
-          </div>
+            <div className="field" style={{ marginTop: 24 }}>
+              <label htmlFor="f-links">{t.form.s3.links}</label>
+              <p className="hint" id="h-links">{t.form.s3.linksHint}</p>
+              <textarea {...fieldProps('links')} value={d.links} style={{ minHeight: 90 }} onChange={(e) => set('links', e.target.value)} placeholder="https://" />
+              <Err k="links" />
+            </div>
+          </>
         )}
 
         {step === 4 && (
-          <div style={{ marginTop: 24 }}>
-            <div className="choices" role="radiogroup" aria-label={t.s4_title}>
-              {(['anonymous', 'confidential', 'open'] as const).map((m) => (
-                <button type="button" key={m} role="radio" aria-checked={d.anonymity === m} className="choice" onClick={() => set('anonymity', m)}>
-                  <span className="dot" />
-                  <span>
-                    <b>{t.modes[m][0]}{t.modes[m][2] && <span className="tag">{t.modes[m][2]}</span>}</b>
-                    <small>{t.modes[m][1]}</small>
-                  </span>
-                </button>
-              ))}
-            </div>
-            <p className="small muted" style={{ margin: '10px 0 24px' }}>{t.mode_note}</p>
+          <>
+            <fieldset>
+              <legend>{t.form.s4.title}</legend>
+              <div className="choices" style={{ marginTop: 12 }}>
+                {(['anonymous', 'confidential', 'open'] as Mode[]).map((m) => (
+                  <label className="choice" key={m}>
+                    <input type="radio" name="mode" value={m} checked={d.anonymity === m} onChange={() => { set('anonymity', m); set('consent', false); }} />
+                    <span><b>{t.form.s4.modes[m][0]}</b><span>{t.form.s4.modes[m][1]}</span></span>
+                  </label>
+                ))}
+              </div>
+              <p className="hint" style={{ marginTop: 10 }}>{t.form.s4.modeNote}</p>
+            </fieldset>
             {d.anonymity !== 'anonymous' && (
-              <div className="row2">
-                <label className="field">
-                  <span className="lbl">{t.contact_name}</span>
-                  <input type="text" maxLength={150} value={d.contactName} onChange={(e) => set('contactName', e.target.value)} autoComplete="off" />
-                </label>
-                <label className="field">
-                  <span className="lbl">{t.contact}</span>
-                  <input type="text" maxLength={150} value={d.contact} onChange={(e) => set('contact', e.target.value)} autoComplete="off" />
-                </label>
+              <div className="notice info">
+                <b>{d.anonymity === 'open' ? t.form.s4.openTitle : t.form.s4.confTitle}</b>
+                <ul>{(d.anonymity === 'open' ? t.form.s4.openPoints : t.form.s4.confPoints).map((p) => <li key={p}>{p}</li>)}</ul>
               </div>
             )}
-            <label className="check">
-              <input type="checkbox" checked={d.agree} onChange={(e) => set('agree', e.target.checked)} />
-              <span>{t.agree} <Link to="/rules" target="_blank">{t.agree_rules}</Link></span>
-            </label>
+            {d.anonymity !== 'anonymous' && (
+              <div className="row2">
+                <div className="field">
+                  <label htmlFor="f-contactName">{t.form.s4.contactName}</label>
+                  <input type="text" {...fieldProps('contactName')} value={d.contactName} maxLength={120} onChange={(e) => set('contactName', e.target.value)} autoComplete="off" />
+                  <span id="h-contactName" hidden />
+                  <Err k="contactName" />
+                </div>
+                <div className="field">
+                  <label htmlFor="f-contact">{t.form.s4.contact}</label>
+                  <input type="text" {...fieldProps('contact')} value={d.contact} maxLength={200} onChange={(e) => set('contact', e.target.value)} autoComplete="off" />
+                  <span id="h-contact" hidden />
+                  <Err k="contact" />
+                </div>
+              </div>
+            )}
+            {d.anonymity !== 'anonymous' && (
+              <div className="field">
+                <label className="check"><input type="checkbox" {...fieldProps('consent')} checked={d.consent} onChange={(e) => set('consent', e.target.checked)} /><span>{d.anonymity === 'open' ? t.form.s4.consent : t.form.s4.consentConf}</span></label>
+                <span id="h-consent" hidden />
+                <Err k="consent" />
+              </div>
+            )}
+            <div className="field">
+              <label className="check"><input type="checkbox" {...fieldProps('legal')} checked={d.legal} onChange={(e) => set('legal', e.target.checked)} /><span>{t.form.s4.legal} <span className="muted small">{t.form.s4.legalDraft}</span></span></label>
+              <span id="h-legal" hidden />
+              <Err k="legal" />
+            </div>
+            <p className="hint"><b>{t.form.s4.powTitle}.</b> {t.form.s4.powText}</p>
+          </>
+        )}
+
+        {step === 5 && (
+          <div className="review">
+            <dl>
+              <dt>{t.form.steps[0]}</dt><dd>{t.categories[d.category]?.[0]}</dd><dd><button type="button" className="linkbtn" onClick={() => go(1)}>{t.edit}</button></dd>
+              <dt>{t.form.s2.sphere} · {t.form.s2.region}</dt><dd>{sphereLabel(d.sphere)} · {t.regions[d.region]}{d.city ? `, ${d.city}` : ''}</dd><dd><button type="button" className="linkbtn" onClick={() => go(2)}>{t.edit}</button></dd>
+              {d.org && <><dt>{t.form.s2.org}</dt><dd>{d.org}</dd><dd /></>}
+              {d.period && <><dt>{t.form.s2.period}</dt><dd>{d.period}</dd><dd /></>}
+              <dt>{t.form.s2.desc}</dt><dd>{d.description}</dd><dd><button type="button" className="linkbtn" onClick={() => go(2)}>{t.edit}</button></dd>
+              {d.persons && <><dt>{t.form.s2.persons}</dt><dd>{d.persons}</dd><dd /></>}
+              <dt>{t.form.steps[2]}</dt><dd>{files.length ? t.form.review.files(files.length) : t.form.review.noFiles}{links().length ? ` · ${links().length} URL` : ''}</dd><dd><button type="button" className="linkbtn" onClick={() => go(3)}>{t.edit}</button></dd>
+              <dt>{t.form.s4.title}</dt><dd>{t.form.s4.modes[d.anonymity][0]}</dd><dd><button type="button" className="linkbtn" onClick={() => go(4)}>{t.edit}</button></dd>
+            </dl>
+            {files.some((f) => f.state === 'uploading') && <p>{t.loading}</p>}
           </div>
         )}
 
+        <div className="form-actions">
+          {step > 1 ? <button type="button" className="btn ghost" onClick={() => go(step - 1)} disabled={Boolean(busy)}>{t.back}</button> : <span />}
+          <button type="submit" className="btn primary" disabled={Boolean(busy)} aria-busy={Boolean(busy)}>
+            {busy ? <><span className="spinner" aria-hidden="true" /> {busy}</> : step < 4 ? t.next : step === 4 ? t.next : t.form.review.send}
+          </button>
         </div>
-
-        {err && <p className="error shake" role="alert" key={err}>{err}</p>}
-        {busy && <EncryptingPreview text={d.description} label={busy} />}
-
-        <div className="form-nav">
-          {step > 1 ? <button className="btn ghost" onClick={() => { setErr(''); setDir('back'); setStep(step - 1); }} disabled={!!busy}>{t.back}</button> : <span />}
-          {step < 4
-            ? <button className="btn" onClick={next}>{t.next}</button>
-            : <button className="btn" onClick={submit} disabled={!!busy}>{t.submit}</button>}
-        </div>
-        <p className="draft-note">{t.draft_note}</p>
-      </div>
+        {busy && <p className="sr-only" role="status">{busy}</p>}
+      </form>
     </div>
   );
 }
 
-function EncryptingPreview({ text, label }: { text: string; label: string }) {
+function DoneScreen({ sub, files, onRetry, headingRef }: { sub: Submitted; files: FileItem[]; onRetry: (f: FileItem[]) => Promise<void>; headingRef: React.RefObject<HTMLHeadingElement | null> }) {
   const { t } = useI18n();
-  const out = useEncrypting(text.slice(0, 220), true);
-  return (
-    <div className="encrypting" role="status">
-      <p className="sending"><span className="spinner" />{label}</p>
-      <p className="enc-lbl">{t.encrypting}</p>
-      <p className="enc-text" aria-hidden="true">{out}</p>
-    </div>
-  );
-}
-
-function DoneScreen({ done, onFinish }: { done: Done; onFinish: () => void }) {
-  const { t } = useI18n();
+  const nav = useNavigate();
+  const [shown, setShown] = useState(true);
   const [saved, setSaved] = useState(false);
-  const [copied, setCopied] = useState(false);
-  const code = useDecode(done.code, { duration: 900, delay: 2000 });
-  const phrase = useDecode(done.phrase, { duration: 1100, delay: 2500 });
-  const text = `NAMYS\n${t.done_code}: ${done.code}\n${t.done_phrase}: ${done.phrase}\n`;
-  const download = () => {
-    const url = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));
+  const [copied, setCopied] = useState('');
+  const [pwd, setPwd] = useState('');
+  const [retrying, setRetrying] = useState(false);
+  const failed = files.filter((f) => f.state === 'error');
+  const ok = files.filter((f) => f.state === 'ok').length;
+
+  useEffect(() => {
+    if (saved) return;
+    const h = (e: BeforeUnloadEvent) => { e.preventDefault(); };
+    window.addEventListener('beforeunload', h);
+    return () => window.removeEventListener('beforeunload', h);
+  }, [saved]);
+
+  const copy = async (v: string, k: string) => {
+    try { await navigator.clipboard.writeText(v); setCopied(k); setTimeout(() => setCopied(''), 2000); } catch { /* недоступно — пользователь перепишет вручную */ }
+  };
+  const download = async () => {
+    if (pwd.length < 8) return;
+    const blob = await makeMemo(sub.code, sub.phrase, pwd);
     const a = document.createElement('a');
+    const url = URL.createObjectURL(blob);
     a.href = url;
-    a.download = 'namys-key.txt';
+    a.download = 'namys-memo.namys';
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setPwd('');
   };
+
   return (
-    <div className="form-page">
-      <div className="wrap form-wrap">
-        <h1>{t.done_title}</h1>
-        <p className="intro">{t.done_text}</p>
-        <div className="flip" aria-live="polite">
-          <div className="flip-inner">
-            <div className="flip-face envelope" aria-hidden="true">
-              <span className="env-flap" />
-              <span className="env-pocket" />
-              <div className="env-stamp"><Stamp text={t.stamp} size={132} /></div>
-            </div>
-            <div className="flip-face back">
-        <div className="key">
-          <div className="k-label">{t.done_code}</div>
-          <div className="k-code" aria-label={done.code}>{code}</div>
-          <div className="k-label">{t.done_phrase}</div>
-          <div className="k-phrase" aria-label={done.phrase}>{phrase}</div>
-          <div className="k-actions">
-            <button className="btn small" onClick={() => navigator.clipboard.writeText(text).then(() => setCopied(true))}>
-              {copied ? t.copied : t.copy}
-            </button>
-            <button className="btn small ghost" onClick={download}>{t.download}</button>
-          </div>
+    <div className="wrap page page-narrow">
+      <h1 ref={headingRef} tabIndex={-1} style={{ fontSize: 'clamp(30px,4vw,44px)' }}>{t.done.title}</h1>
+      <p className="muted" style={{ fontSize: 18, marginTop: 12 }}>{t.done.lead}</p>
+
+      <div className={`secret${shown ? '' : ' hidden'}`}>
+        <div>
+          <span>{t.done.code}</span>
+          <code aria-hidden={!shown}>{sub.code}</code>
+          <div className="actions"><button type="button" className="btn ghost small" onClick={() => copy(sub.code, 'c')}>{copied === 'c' ? t.copied : t.copy}</button></div>
         </div>
-            </div>
-          </div>
+        <div>
+          <span>{t.done.phrase}</span>
+          <code aria-hidden={!shown}>{sub.phrase}</code>
+          <div className="actions"><button type="button" className="btn ghost small" onClick={() => copy(sub.phrase, 'p')}>{copied === 'p' ? t.copied : t.copy}</button></div>
         </div>
-        {done.filesTotal > 0 && <p>{t.done_files(done.filesOk, done.filesTotal)}</p>}
-        {done.fileErrors.map((e) => <p key={e} className="error">{e}</p>)}
-        <p className="muted" style={{ margin: '16px 0 24px' }}>{t.done_next}</p>
-        <label className="check" style={{ marginBottom: 24 }}>
-          <input type="checkbox" checked={saved} onChange={(e) => setSaved(e.target.checked)} />
-          <span>{t.done_saved}</span>
-        </label>
-        <button className="btn" disabled={!saved} onClick={onFinish}>{t.done_finish}</button>
+      </div>
+      <p><button type="button" className="linkbtn" onClick={() => setShown(!shown)}>{shown ? t.done.hide : t.done.show}</button></p>
+
+      <div className="panel" style={{ margin: '20px 0' }}>
+        <h2 style={{ fontSize: 20, marginBottom: 8 }}>{t.done.download}</h2>
+        <p className="hint" style={{ marginBottom: 12 }}>{t.done.downloadHint}</p>
+        <form className="row2" onSubmit={(e) => { e.preventDefault(); download(); }}>
+          <div className="field" style={{ margin: 0 }}>
+            <label htmlFor="memo-pwd">{t.done.memoPwd}</label>
+            <input id="memo-pwd" type="password" value={pwd} onChange={(e) => setPwd(e.target.value)} autoComplete="new-password" minLength={8} />
+          </div>
+          <div style={{ alignSelf: 'end' }}><button type="submit" className="btn ghost" disabled={pwd.length < 8}>{t.done.memoSave}</button></div>
+        </form>
+      </div>
+
+      {files.length > 0 && (
+        <div className={`notice ${failed.length ? 'warn' : 'info'}`} role="status">
+          {t.done.files(ok, files.length)}
+          {failed.length > 0 && (
+            <>
+              <ul>{failed.map((f) => <li key={f.id}>{f.file.name}: {f.error}</li>)}</ul>
+              <button type="button" className="btn ghost small" style={{ marginTop: 10 }} disabled={retrying}
+                onClick={async () => { setRetrying(true); await onRetry(failed); setRetrying(false); }}>{t.done.retryFiles}</button>
+            </>
+          )}
+          {files.some((f) => f.state === 'uploading') && (
+            <ul className="files">{files.filter((f) => f.state === 'uploading').map((f) => (
+              <li key={f.id}><span>{f.file.name}</span><span className="meta">{Math.round(f.progress * 100)}%</span><span className="progress"><i style={{ width: `${f.progress * 100}%` }} /></span></li>
+            ))}</ul>
+          )}
+        </div>
+      )}
+
+      <div className="panel">
+        <label className="check"><input type="checkbox" checked={saved} onChange={(e) => setSaved(e.target.checked)} /><span><b>{t.done.saved}</b></span></label>
+        {!saved && <p className="hint" style={{ marginTop: 8 }}>{t.done.warnLeave}</p>}
+        <div className="form-actions" style={{ borderTop: 0, paddingTop: 0 }}>
+          <span />
+          <button type="button" className="btn primary" disabled={!saved} onClick={() => nav('/status')}>{t.done.finish}</button>
+        </div>
       </div>
     </div>
   );

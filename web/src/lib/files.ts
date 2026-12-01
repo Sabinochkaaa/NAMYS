@@ -1,11 +1,10 @@
 /**
- * Первая очистка метаданных на устройстве (ТЗ 4.2): JPEG/PNG/WebP перерисовываются
- * через canvas — EXIF, GPS и модель камеры не переносятся. Остальные типы и HEIC
- * очищаются на сервере (sharp / ffmpeg / pdf-lib / jszip).
+ * Первая очистка на устройстве: JPEG/PNG перерисовываются через canvas — EXIF и GPS не уходят даже на сервер.
+ * Остальные форматы и HEIC очищаются на сервере (sharp / ffmpeg / pdf-lib / jszip) с проверкой результата.
  */
 export async function stripOnDevice(file: File): Promise<{ blob: Blob; name: string }> {
   const name = neutralName(file);
-  if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return { blob: file, name };
+  if (!/^image\/(jpeg|png)$/.test(file.type)) return { blob: file, name };
   try {
     const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' } as ImageBitmapOptions);
     const max = 4096;
@@ -16,24 +15,22 @@ export async function stripOnDevice(file: File): Promise<{ blob: Blob; name: str
     canvas.getContext('2d')!.drawImage(bmp, 0, 0, canvas.width, canvas.height);
     bmp.close();
     const type = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
-    const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, type, 0.9));
+    const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, type, 0.92));
     return blob ? { blob, name: name.replace(/\.\w+$/, type === 'image/png' ? '.png' : '.jpg') } : { blob: file, name };
   } catch {
     return { blob: file, name };
   }
 }
 
-/** Имя файла часто содержит дату и имя владельца телефона — заменяем нейтральным. */
+/** Имя файла часто содержит дату и имя владельца телефона — на сервер уходит нейтральное */
 function neutralName(file: File) {
   const ext = (file.name.match(/\.(\w{2,5})$/)?.[1] ?? 'bin').toLowerCase();
   const kind = file.type.split('/')[0] || 'file';
-  const n = Math.floor(Math.random() * 9000 + 1000);
-  return `${kind}-${n}.${ext}`;
+  return `${kind}-${Math.floor(Math.random() * 9000 + 1000)}.${ext}`;
 }
 
-export function formatSize(bytes: number) {
-  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} КБ`;
+export function formatSize(bytes: number, lang: 'ru' | 'kk') {
+  const kb = lang === 'kk' ? 'КБ' : 'КБ';
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} ${kb}`;
   return `${(bytes / 1024 / 1024).toFixed(1)} МБ`;
 }
-
-export const ACCEPT = '.jpg,.jpeg,.png,.heic,.heif,.webp,.mp4,.mov,.mp3,.m4a,.ogg,.pdf,.docx,image/*,video/mp4,video/quicktime,audio/*,application/pdf';
