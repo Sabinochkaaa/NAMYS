@@ -53,6 +53,10 @@ test('RELIEF: открывается из меню, физика работае�
   await page.waitForTimeout(300);
   expect((await dbg(page))!.items).toBe(0);
 
+  await page.getByRole('tab', { name: 'Лаборатория эффектов' }).click();
+  await expect(page.getByRole('heading', { name: 'Лаборатория эффектов' })).toBeVisible();
+  await page.getByRole('button', { name: 'Взрыв конфетти' }).click();
+
   // Лаборатория: ползунки на месте
   await page.getByRole('tab', { name: 'Лаборатория физики' }).click();
   await page.getByRole('button', { name: 'Невесомость' }).click();
