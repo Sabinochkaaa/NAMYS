@@ -301,6 +301,24 @@ export async function publicRoutes(app: FastifyInstance) {
     const resp = (await q<{ h: number | null }>(
       `SELECT round(avg(extract(epoch FROM first_response_at - created_at))/3600)::int h FROM reports WHERE first_response_at IS NOT NULL`,
     )).rows[0].h;
-    return { total, transferred, avgFirstResponseHours: total >= K ? resp : null, byCategory: await agg('category'), byRegion: await agg('region'), byStatus: await agg('status'), k: K };
+    // регион × сфера: показываем только ячейки от K обращений, остальное — null
+    const cells = (await q<{ region: string; sphere: string; n: number }>(
+      'SELECT region, sphere, count(*)::int n FROM reports GROUP BY region, sphere',
+    )).rows;
+    const byRegionSphere: Record<string, { key: string; n: number | null }[]> = {};
+    for (const c of cells) (byRegionSphere[c.region] ??= []).push({ key: c.sphere, n: c.n >= K ? c.n : null });
+    for (const r of Object.keys(byRegionSphere)) {
+      const list = byRegionSphere[r].sort((x, y) => (y.n ?? 0) - (x.n ?? 0));
+      // вторичное подавление: одну скрытую ячейку можно вычислить вычитанием из итога региона
+      if (list.filter((x) => x.n === null).length === 1) {
+        const smallest = [...list].reverse().find((x) => x.n !== null);
+        if (smallest) smallest.n = null;
+      }
+    }
+    return {
+      total, transferred, avgFirstResponseHours: total >= K ? resp : null,
+      byCategory: await agg('category'), byRegion: await agg('region'), bySphere: await agg('sphere'), byStatus: await agg('status'),
+      byRegionSphere, k: K,
+    };
   });
 }

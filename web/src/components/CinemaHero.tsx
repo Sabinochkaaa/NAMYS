@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useI18n } from '../i18n';
 import { prefersReducedMotion } from '../lib/motion';
 import { useConfig } from '../config';
+import { TREND } from '../data/kzOfficial';
 
 /*
  * Кинематографичный первый экран: кадр с Фемидой (или видео, если оно есть)
@@ -124,6 +125,20 @@ export function CinemaHero() {
           <Link to="/status" className="btn glass">{t.hero_status}</Link>
         </div>
       </div>
+
+      <a href="#of-title" className="hs-card" aria-label={`${t.hs_title}: ${TREND.map((x) => `${x.year} — ${x.n}`).join(', ')}`}>
+        <span className="hs-t">{t.hs_title}</span>
+        <span className="hs-bars" aria-hidden="true">
+          {TREND.map((x, i) => (
+            <span key={x.year} className="hs-col">
+              <b>{x.n}</b>
+              <i style={{ height: `${(x.n / 1200) * 100}%`, animationDelay: `${1200 + i * 140}ms` }} />
+              <em>{x.year}</em>
+            </span>
+          ))}
+        </span>
+        <span className="hs-note">{t.hs_note}</span>
+      </a>
 
       <div className="wrap cine-facts">
         {t.cine_facts.map(([big, small]) => (

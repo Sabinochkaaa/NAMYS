@@ -29,7 +29,6 @@ export function Header() {
           <NavLink to="/report" className="hide-m">{t.nav_report}</NavLink>
           <NavLink to="/status" className="hide-m">{t.nav_status}</NavLink>
           <NavLink to="/stats" className="hide-m">{t.nav_stats}</NavLink>
-          <NavLink to="/play" className="hide-m">{t.nav_play}</NavLink>
           <div className="langs" role="group" aria-label={t.langSwitch}>
             {LANGS.map((l) => (
               <button key={l.code} lang={l.code} className={lang === l.code ? 'on' : ''} aria-pressed={lang === l.code} title={l.name}
@@ -61,6 +60,20 @@ export function Footer() {
   );
 }
 
+/** На телефоне шапка без ссылок — главные действия всегда под большим пальцем */
+function MobileBar() {
+  const { t } = useI18n();
+  const path = useLocation().pathname;
+  if (path.startsWith('/report')) return null;
+  return (
+    <nav className="mbar" aria-label={t.mnav_menu}>
+      <NavLink to="/status">{t.nav_status}</NavLink>
+      <NavLink to="/stats">{t.nav_stats}</NavLink>
+      <Link to="/report" className="mbar-cta">{t.nav_report}</Link>
+    </nav>
+  );
+}
+
 export function Layout() {
   const { t } = useI18n();
   const cfg = useConfig();
@@ -82,6 +95,7 @@ export function Layout() {
         <Header />
       </div>
       <main id="main"><Outlet /></main>
+      <MobileBar />
       <Footer />
     </>
   );

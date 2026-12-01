@@ -27,7 +27,11 @@ export default function Report() {
   const cfg = useConfig();
   const nav = useNavigate();
   // Черновик живёт только в памяти компонента (ТЗ 4.2): без localStorage и cookies
-  const [d, setD] = useState<Draft>(EMPTY);
+  const [d, setD] = useState<Draft>(() => {
+    // переход с карты: /report?region=astana — регион уже выбран
+    const r = new URLSearchParams(location.search).get('region');
+    return r && REGIONS.includes(r) ? { ...EMPTY, region: r } : EMPTY;
+  });
   const [step, setStep] = useState(1);
   const [dir, setDir] = useState<'fwd' | 'back'>('fwd');
   const [files, setFiles] = useState<File[]>([]);

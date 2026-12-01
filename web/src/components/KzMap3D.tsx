@@ -20,6 +20,12 @@ export interface MapProps {
   /** нет данных — регионы «дышат» волной вместо столбиков */
   idle?: boolean;
   height?: number;
+  /** выбранный регион подсвечивается и приподнимается */
+  selected?: string | null;
+  /** клик по региону (без перетаскивания) */
+  onSelect?: (key: string) => void;
+  /** палитра: индиго (обращения NAMYS) или бронза (официальная статистика) */
+  tone?: 'ink' | 'bronze';
 }
 
 function cssVar(name: string, fallback: string) {
@@ -27,11 +33,11 @@ function cssVar(name: string, fallback: string) {
   return v || fallback;
 }
 
-export function KzMap3D({ values, label, format, idle = false, height = 460 }: MapProps) {
+export function KzMap3D({ values, label, format, idle = false, height = 460, selected = null, onSelect, tone = 'ink' }: MapProps) {
   const host = useRef<HTMLDivElement>(null);
   const tip = useRef<HTMLDivElement>(null);
-  const valuesRef = useRef({ values, idle, label, format });
-  valuesRef.current = { values, idle, label, format };
+  const valuesRef = useRef({ values, idle, label, format, selected, onSelect });
+  valuesRef.current = { values, idle, label, format, selected, onSelect };
   const [state, setState] = useState<'wait' | 'ok' | 'nogl'>('wait');
   const rebuild = useRef<() => void>(() => {});
 
@@ -89,9 +95,11 @@ export function KzMap3D({ values, label, format, idle = false, height = 460 }: M
       const dark = document.documentElement.getAttribute('data-theme') === 'dark'
         || (!document.documentElement.getAttribute('data-theme') && matchMedia('(prefers-color-scheme: dark)').matches);
       // шкала: светлая бумага → фиолетовый → индиго бренда
-      const low = dark ? new T3.Color('#3a3566') : new T3.Color('#ebe9f6');
-      const mid = dark ? new T3.Color('#8b7fe0') : new T3.Color('#7a6fd0');
-      const high = dark ? new T3.Color('#f0b94a') : ink;
+      const bronze = tone === 'bronze';
+      const low = new T3.Color(bronze ? (dark ? '#3b3226' : '#efe7d6') : dark ? '#3a3566' : '#ebe9f6');
+      const mid = new T3.Color(bronze ? (dark ? '#a8822f' : '#c9a24a') : dark ? '#8b7fe0' : '#7a6fd0');
+      const high = bronze ? new T3.Color(dark ? '#f3d58f' : '#6b4a12') : dark ? new T3.Color('#f0b94a') : ink;
+      const accent = bronze ? new T3.Color(dark ? '#9cc3e8' : '#211747') : gold;
       const scale = (t: number) => (t < 0.5 ? low.clone().lerp(mid, t * 2) : mid.clone().lerp(high, (t - 0.5) * 2));
 
       type Region = { f: Feature; mesh: THREE.Mesh; mat: THREE.MeshStandardMaterial; edge: THREE.LineSegments; target: number; cur: number; delay: number; lift: number };
@@ -165,6 +173,21 @@ export function KzMap3D({ values, label, format, idle = false, height = 460 }: M
         if (tip.current) { tip.current.style.left = `${e.clientX - r.left}px`; tip.current.style.top = `${e.clientY - r.top}px`; }
       };
       const onLeave = () => { ptr.set(9, 9); };
+      let down: { x: number; y: number } | null = null;
+      const onDown = (e: PointerEvent) => { down = { x: e.clientX, y: e.clientY }; };
+      const onUp = (e: PointerEvent) => {
+        if (!down) return;
+        const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
+        down = null;
+        if (moved > 6) return;
+        onMove(e);
+        ray.setFromCamera(ptr, camera);
+        const h = ray.intersectObjects(regions.map((r) => r.mesh), false)[0];
+        const key = h ? (h.object.userData.key as string) : null;
+        if (key) valuesRef.current.onSelect?.(key);
+      };
+      renderer.domElement.addEventListener('pointerdown', onDown);
+      renderer.domElement.addEventListener('pointerup', onUp);
       renderer.domElement.addEventListener('pointermove', onMove);
       renderer.domElement.addEventListener('pointerleave', onLeave);
       controls.addEventListener('start', () => { interacting = true; });
@@ -193,7 +216,7 @@ export function KzMap3D({ values, label, format, idle = false, height = 460 }: M
         if (!visible || disposed) return;
         const now = performance.now();
         const t = (now - t0) / 1000;
-        const { idle: isIdle } = valuesRef.current;
+        const { idle: isIdle, selected: sel } = valuesRef.current;
 
         if (!reduce && !interacting) world.rotation.z = Math.sin(t * 0.18) * 0.09;
 
@@ -219,11 +242,13 @@ export function KzMap3D({ values, label, format, idle = false, height = 460 }: M
             goal = 0.25 + 0.55 * wave;
           }
           r.cur += reduce ? goal - r.cur : (goal - r.cur) * 0.08;
-          r.lift += ((r === hovered ? 0.35 : 0) - r.lift) * 0.15;
+          const isSel = sel === r.f.key;
+          r.lift += ((isSel ? 0.7 : r === hovered ? 0.35 : 0) - r.lift) * 0.15;
           r.mesh.scale.z = Math.max(0.001, r.cur);
           r.mesh.position.z = r.lift;
           const baseCol = isIdle && !reduce ? low.clone().lerp(mid, wave * 0.75) : (r.mat.userData.base as THREE.Color);
-          r.mat.color.lerp(r === hovered ? gold : baseCol, 0.15);
+          const dim = sel && !isSel && r !== hovered ? baseCol.clone().lerp(low, 0.55) : baseCol;
+          r.mat.color.lerp(isSel || r === hovered ? accent : dim, 0.15);
         }
 
         if (!reduce) {

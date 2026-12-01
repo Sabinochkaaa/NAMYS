@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { useI18n } from '../i18n';
 import { CipherDemo } from '../components/CipherDemo';
 import { Reveal, SealCoin, useTilt } from '../components/Scene3D';
-import { RegionMap } from '../components/RegionMap';
+import { OfficialStats } from '../components/OfficialStats';
 import { CinemaHero } from '../components/CinemaHero';
 
 export default function Home() {
@@ -12,6 +12,7 @@ export default function Home() {
   return (
     <>
       <CinemaHero />
+      <OfficialStats />
 
       <section className="section priv">
         <div className="wrap priv-grid">
@@ -76,15 +77,6 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="section map-section">
-        <div className="wrap">
-          <div className="split" style={{ marginBottom: 24 }}>
-            <h2 style={{ marginBottom: 0 }}>{t.map_title}</h2>
-            <p>{t.map_text}</p>
-          </div>
-          <Reveal><RegionMap compact /></Reveal>
-        </div>
-      </section>
 
       <section className="section faq" id="faq">
         <div className="wrap split">
