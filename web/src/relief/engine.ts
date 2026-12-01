@@ -33,6 +33,7 @@ export class ReliefEngine {
   private disposed = false;
   private faceTexture: THREE.Texture | null = null;
   private faceObjectUrl: string | null = null;
+  private faceLoadId = 0;
   private seamOpen = false;
 
   private parts!: Parts;
@@ -257,18 +258,28 @@ export class ReliefEngine {
   }
 
   setFace(file: File) {
-    if (!file.type.startsWith('image/')) return;
+    if (!file.type.startsWith('image/') || file.size > 8 * 1024 * 1024) return;
+    const loadId = ++this.faceLoadId;
     const url = URL.createObjectURL(file);
+    if (this.faceObjectUrl) URL.revokeObjectURL(this.faceObjectUrl);
+    this.faceObjectUrl = url;
     new THREE.TextureLoader().load(url, (texture) => {
-      if (this.disposed) { texture.dispose(); URL.revokeObjectURL(url); return; }
+      if (this.disposed || loadId !== this.faceLoadId) { texture.dispose(); URL.revokeObjectURL(url); return; }
       texture.colorSpace = THREE.SRGBColorSpace;
-      this.faceTexture?.dispose(); this.faceTexture = texture; this.parts.face.setPhoto(texture);
-      if (this.faceObjectUrl) URL.revokeObjectURL(this.faceObjectUrl);
-      this.faceObjectUrl = url;
-    }, undefined, () => URL.revokeObjectURL(url));
+      this.faceTexture?.dispose();
+      this.faceTexture = texture;
+      this.parts.face.setPhoto(texture);
+    }, undefined, () => {
+      if (this.faceObjectUrl === url) this.faceObjectUrl = null;
+      URL.revokeObjectURL(url);
+    });
   }
+
   clearFace() {
-    this.faceTexture?.dispose(); this.faceTexture = null; this.parts.face.setPhoto(null);
+    this.faceLoadId++;
+    this.faceTexture?.dispose();
+    this.faceTexture = null;
+    this.parts.face.setPhoto(null);
     if (this.faceObjectUrl) URL.revokeObjectURL(this.faceObjectUrl);
     this.faceObjectUrl = null;
   }
@@ -764,6 +775,7 @@ export class ReliefEngine {
 
   dispose() {
     this.disposed = true;
+    this.faceLoadId++;
     cancelAnimationFrame(this.raf);
     this.ro.disconnect();
     document.removeEventListener('visibilitychange', this.onVisibility);
