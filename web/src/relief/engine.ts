@@ -197,7 +197,7 @@ export class ReliefEngine {
     this.baseExpression = p.expression;
     this.parts = buildCharacter({ ...p, hat: 'none' });
     if (this.faceTexture) this.parts.face.setPhoto(this.faceTexture);
-    this.seamOpen = false; this.parts.seam.visible = true;
+    this.seamOpen = false; this.parts.seam.visible = true; this.parts.stuffing.visible = false; this.ropeConstraint = null; this.ropeLine.visible = false; this.squeezeUntil = 0;
     const P = this.parts;
     const box = (hx: number, hy: number, hz: number) => new CANNON.Box(new CANNON.Vec3(hx, hy, hz));
     const mk = (name: string, mesh: THREE.Group, mass: number, shape: CANNON.Shape, x: number, y: number, extra?: (b: CANNON.Body) => void) => {
