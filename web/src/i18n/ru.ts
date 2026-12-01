@@ -312,7 +312,7 @@ export const ru = {
     title: 'NAMYS RELIEF',
     subtitle: 'Немного времени для себя',
     intro: 'Мини-игра, чтобы отвлечься. Персонаж вымышленный, игра не связана с обращениями и ничего не сохраняет.',
-    modes: { free: 'Свободная игра', creator: 'Создать персонажа', lab: 'Лаборатория физики', relax: 'Релакс', scene: 'Сцена', explosion: 'Лаборатория эффектов' } as Record<string, string>,
+    modes: { free: 'Свободная игра', creator: 'Создать персонажа', lab: 'Лаборатория физики', relax: 'Релакс', scene: 'Своя комната', explosion: 'Лаборатория эффектов' } as Record<string, string>,
     tools: {
       grab: 'Рука', pillow: 'Подушка', plush: 'Плюшевый мяч', duck: 'Уточка', ball: 'Мяч-попрыгун', blocks: 'Кубики', feather: 'Пёрышко',
       bubbles: 'Пузыри', fan: 'Вентилятор', trampoline: 'Батут', magnet: 'Магнит', confetti: 'Конфетти', hearts: 'Сердечки', slowmo: 'Замедление', seam: 'Открыть шов', stretch: 'Растягивать', rope: 'Верёвка', squeeze: 'Сжать',
