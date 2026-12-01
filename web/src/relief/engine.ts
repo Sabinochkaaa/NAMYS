@@ -34,6 +34,9 @@ export class ReliefEngine {
   private faceTexture: THREE.Texture | null = null;
   private faceObjectUrl: string | null = null;
   private faceLoadId = 0;
+  private faceScale = 1;
+  private faceX = 0;
+  private faceY = 0;
   private seamOpen = false;
 
   private parts!: Parts;
@@ -269,14 +272,31 @@ export class ReliefEngine {
       this.faceTexture?.dispose();
       this.faceTexture = texture;
       this.parts.face.setPhoto(texture);
+      this.applyFaceTransform();
     }, undefined, () => {
       if (this.faceObjectUrl === url) this.faceObjectUrl = null;
       URL.revokeObjectURL(url);
     });
   }
 
+  setFaceTransform(scale: number, x: number, y: number) {
+    this.faceScale = THREE.MathUtils.clamp(scale, 1, 2.5);
+    this.faceX = THREE.MathUtils.clamp(x, -1, 1);
+    this.faceY = THREE.MathUtils.clamp(y, -1, 1);
+    this.applyFaceTransform();
+  }
+  private applyFaceTransform() {
+    if (!this.faceTexture) return;
+    const s = this.faceScale;
+    this.faceTexture.wrapS = THREE.ClampToEdgeWrapping;
+    this.faceTexture.wrapT = THREE.ClampToEdgeWrapping;
+    this.faceTexture.repeat.set(s, s);
+    this.faceTexture.offset.set((1 - s) / 2 + this.faceX * (s - 1) / 2, (1 - s) / 2 + this.faceY * (s - 1) / 2);
+    this.faceTexture.needsUpdate = true;
+  }
   clearFace() {
     this.faceLoadId++;
+    this.faceScale = 1; this.faceX = 0; this.faceY = 0;
     this.faceTexture?.dispose();
     this.faceTexture = null;
     this.parts.face.setPhoto(null);
