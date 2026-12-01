@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { trackThirdParty } from './helpers';
 
-type Dbg = { head: number; items: number; quality: string; balance: number; rope?: boolean };
+type Dbg = { head: number; items: number; quality: string; balance: number; rope?: boolean; ropeDistance?: number };
 const dbg = (page: import('@playwright/test').Page) =>
   page.evaluate(() => (window as unknown as { __relief?: { debugState(): Dbg } }).__relief?.debugState() ?? null);
 
@@ -40,7 +40,9 @@ test('RELIEF: открывается из меню, физика работае�
 
   await page.getByRole('toolbar').getByRole('button', { name: 'Верёвка' }).click();
   await page.getByRole('button', { name: 'Применить к персонажу' }).click();
+  await page.waitForTimeout(500);
   expect((await dbg(page))!.rope).toBe(true);
+  expect((await dbg(page))!.ropeDistance).toBeLessThan(0.7);
   await page.getByRole('toolbar').getByRole('button', { name: 'Верёвка' }).click();
   await page.getByRole('button', { name: 'Применить к персонажу' }).click();
   expect((await dbg(page))!.rope).toBe(false);

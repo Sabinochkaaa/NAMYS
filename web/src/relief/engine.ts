@@ -271,7 +271,7 @@ export class ReliefEngine {
     if (this.ropeConstraint) { this.world.removeConstraint(this.ropeConstraint); this.ropeConstraint = null; this.ropeLine.visible = false; return; }
     const a = this.bodies.lowerArmL, b = this.bodies.lowerArmR;
     if (!a || !b) return;
-    this.ropeConstraint = new CANNON.DistanceConstraint(a, b, Math.max(0.42, a.position.distanceTo(b.position)), 45);
+    this.ropeConstraint = new CANNON.DistanceConstraint(a, b, 0.45, 45);
     this.ropeConstraint.collideConnected = false; this.world.addConstraint(this.ropeConstraint); this.ropeLine.visible = true;
   }
 
@@ -813,7 +813,7 @@ export class ReliefEngine {
 
   /** Отладочная проверка, что физика реально работает (используется в E2E) */
   debugState() {
-    return { head: this.bodies.head?.position.y ?? 0, items: this.items.length, quality: this.quality, balance: this.balance, rope: Boolean(this.ropeConstraint) };
+    return { head: this.bodies.head?.position.y ?? 0, items: this.items.length, quality: this.quality, balance: this.balance, rope: Boolean(this.ropeConstraint), ropeDistance: this.ropeConstraint ? this.bodies.lowerArmL.position.distanceTo(this.bodies.lowerArmR.position) : 0 };
   }
 
   dispose() {
