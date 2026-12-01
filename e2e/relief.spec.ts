@@ -32,6 +32,12 @@ test('RELIEF: открывается из меню, физика работае�
   await page.waitForTimeout(400);
   expect((await dbg(page))!.items).toBeGreaterThanOrEqual(4);
 
+  // Открытие декоративного шва выпускает физические хлопковые комочки.
+  await page.getByRole('toolbar').getByRole('button', { name: 'Открыть шов' }).click();
+  await page.getByRole('button', { name: 'Применить к персонажу' }).click();
+  await page.waitForTimeout(300);
+  expect((await dbg(page))!.items).toBeGreaterThanOrEqual(10);
+
   // Сброс сцены
   await page.getByRole('button', { name: 'Сбросить сцену' }).click();
   await page.waitForTimeout(300);
