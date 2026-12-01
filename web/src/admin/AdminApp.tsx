@@ -68,13 +68,13 @@ export default function AdminApp() {
     refresh();
   }
 
-  if (!me || !boot) return <div className="auth"><div className="auth-box">Загрузка…</div></div>;
+  if (!me || !boot) return <main className="auth"><div className="auth-box">Загрузка…</div></main>;
   if (location.pathname.startsWith('/admin/invite') && !me.staff) return <Invite onDone={() => { setNeedEnroll(true); refresh(); }} />;
   if (boot.needsSetup && !me.staff) return <Setup onDone={() => { setNeedEnroll(true); refresh(); }} />;
   if (!me.staff) return <Login onPassword={(n) => { setNeedEnroll(n); refresh(); }} />;
   if (me.stage === 'password') return <Totp enroll={needEnroll} onDone={refresh} />;
   if (boot.needsKeys) {
-    if (me.staff.role !== 'admin') return <div className="auth"><div className="auth-box">Ключи шифрования ещё не созданы. Попросите администратора завершить настройку.</div></div>;
+    if (me.staff.role !== 'admin') return <main className="auth"><div className="auth-box">Ключи шифрования ещё не созданы. Попросите администратора завершить настройку.</div></main>;
     return <KeySetup onDone={refresh} />;
   }
   if (!unlocked) return <Unlock me={me} onDone={() => setUnlocked(true)} />;
@@ -375,7 +375,7 @@ function ReportCard({ me }: { me: Me }) {
           <div><dt>Период</dt><dd>{r.event_period || '—'}</dd></div>
           <div><dt>Поступило</dt><dd>{fmt(r.created_at)}</dd></div>
           <div><dt>Режим</dt><dd>{LABELS.anonymity[r.anonymity]}</dd></div>
-          <div><dt>Язык</dt><dd>{r.lang === 'kk' ? 'казахский' : 'русский'}</dd></div>
+          <div><dt>Язык</dt><dd>{({ kk: 'казахский', ru: 'русский', en: 'английский' } as Record<string, string>)[r.lang] ?? r.lang}</dd></div>
         </dl>
 
         <section className="block">

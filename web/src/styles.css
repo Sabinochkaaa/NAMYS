@@ -661,3 +661,34 @@ input:focus, select:focus, textarea:focus { border-color: var(--ink); outline: n
 .map-foot { display: flex; justify-content: space-between; gap: 12px; margin-top: 8px; flex-wrap: wrap; }
 @media (hover: none) { .map-hint { display: none; } }
 @media (max-width: 600px) { .kzmap { height: 340px !important; } }
+
+/* переключатель языков */
+.langs { display: inline-flex; border: 1.5px solid var(--line); border-radius: var(--radius-s); overflow: hidden; }
+.langs button { font: 600 13px var(--font); letter-spacing: .02em; background: none; border: 0; color: var(--ink-3); padding: 6px 9px; cursor: pointer; transition: background .15s, color .15s; }
+.langs button + button { border-left: 1px solid var(--line); }
+.langs button.on { background: var(--ink); color: var(--paper); }
+.langs button:hover:not(.on) { color: var(--ink); background: var(--line-2); }
+@media (max-width: 440px) { .langs button { padding: 6px 6px; font-size: 12px; } }
+
+/* игра */
+.play { padding: 40px 24px 72px; }
+.play-head { display: flex; justify-content: space-between; align-items: end; gap: 24px; flex-wrap: wrap; margin-bottom: 20px; }
+.play-head h1 { font-size: clamp(30px, 4vw, 44px); margin-bottom: 8px; }
+.play-head p { max-width: 56ch; }
+.play-score { display: flex; gap: 28px; margin: 0; }
+.play-score dt { font-size: 13px; color: var(--ink-3); }
+.play-score dd { margin: 0; font-size: 34px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.play-stage { position: relative; border-radius: var(--radius-m); overflow: hidden; border: 1.5px solid var(--ink); box-shadow: 0 24px 60px -32px rgba(33, 23, 71, .45); }
+.play-stage canvas { display: block; width: 100%; height: auto; touch-action: none; cursor: grab; }
+.play-stage canvas:active { cursor: grabbing; }
+.play-win { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 18px; background: color-mix(in srgb, var(--paper) 72%, transparent); backdrop-filter: blur(3px); animation: fade-up .4s var(--ease-out) both; }
+.play-win-title { font-size: clamp(24px, 3.4vw, 36px); font-weight: 800; letter-spacing: -0.02em; }
+.play-foot { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-top: 14px; }
+
+@media (max-width: 1360px) { .logo span { display: none; } }
+@media (max-width: 1080px) { .nav a.hide-m { display: none; } }
+
+.hero { overflow-x: clip; }
+body { overflow-x: clip; }
+:root[data-theme='dark'] .exit { color: #2a0a07; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .exit { color: #2a0a07; } }

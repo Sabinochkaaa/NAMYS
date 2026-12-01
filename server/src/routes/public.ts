@@ -66,7 +66,7 @@ export async function publicRoutes(app: FastifyInstance) {
     region: z.enum(REGIONS),
     eventPeriod: z.string().max(40).optional().nullable(),
     anonymity: z.enum(ANONYMITY),
-    lang: z.enum(['ru', 'kk']),
+    lang: z.enum(['ru', 'kk', 'en']),
     bodyCt: ct(200_000),
     contactCt: ct(10_000).optional().nullable(),
     pow: z.object({ challenge: z.string().max(300), nonce: z.string().max(12) }),

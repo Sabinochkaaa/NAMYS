@@ -2,7 +2,7 @@ import { useI18n } from '../i18n';
 
 type Doc = { title: string; updated: string; sections: [string, string[]][] };
 
-const privacy: Record<'ru' | 'kk', Doc> = {
+const privacy: Record<'ru' | 'kk' | 'en', Doc> = {
   ru: {
     title: 'Политика конфиденциальности',
     updated: 'Редакция от 1 декабря 2026 года. Проект документа: до запуска в промышленную эксплуатацию подлежит проверке юристом.',
@@ -66,9 +66,34 @@ const privacy: Record<'ru' | 'kk', Doc> = {
       ]],
     ],
   },
+  en: {
+    title: 'Privacy policy',
+    updated: 'Version of 2 December 2026. Draft: to be reviewed by a lawyer before production launch. In case of discrepancy, the Russian and Kazakh versions prevail.',
+    sections: [
+      ['1. Who we are', [
+        'NAMYS (the “Service”) accepts reports of corruption and related offences and forwards verified reports to the competent authorities of the Republic of Kazakhstan. The operator will be named once the legal entity is registered.',
+        'This policy follows the Law of the Republic of Kazakhstan No. 94-V of 21 May 2013 “On Personal Data and Their Protection” and Law No. 410-V of 18 November 2015 “On Combating Corruption”.',
+      ]],
+      ['2. What we do NOT collect', [
+        'In “Fully anonymous” mode the Service collects no personal data: it does not ask for your name, phone or e-mail; does not log IP addresses; does not store browser or device data, location, Telegram ID or phone number; uses no tracking cookies, web analytics, third-party fonts or CDNs.',
+        'Metadata (EXIF, GPS, device model, document author) is removed from attachments on your device and again on the server.',
+      ]],
+      ['3. What we process', [
+        'Report content: category, sector, region, period, description, people involved, links and files. The description, people involved and files are encrypted; only authorised staff of the Service can decrypt them.',
+        'In “Confidential” and “Open” modes — the contact details you choose to give. They are stored in a separate table, encrypted with a separate key and visible only to staff with the “lawyer” role.',
+      ]],
+      ['4. Purposes', ['Verifying reports, communicating with the reporter, preparing and forwarding reports to the competent authority, and keeping anonymised statistics.']],
+      ['5. Retention and localisation', [
+        'Closed reports are deleted 12 months after closure. Reporters can delete their report at any time using their code and phrase. Server logs are kept for no more than 7 days and contain no personal data.',
+        'Personal data of citizens of Kazakhstan are stored in a database located in Kazakhstan (Article 12(2) of the Personal Data Law). Until the Service moves to a server in Kazakhstan, real reports are not accepted (pilot mode).',
+      ]],
+      ['6. Disclosure', ['Reports are forwarded to the authorities in the name of the Service. Reporter contacts are disclosed only in “Open” mode or with the reporter’s separate consent. The Service does not sell data or share it for advertising.']],
+      ['7. Your rights', ['You may delete your report, switch to a less anonymous mode, and withdraw consent to processing of your contact details (the contact is then deleted) through the messages for your report code.']],
+    ],
+  },
 };
 
-const rules: Record<'ru' | 'kk', Doc> = {
+const rules: Record<'ru' | 'kk' | 'en', Doc> = {
   ru: {
     title: 'Правила подачи обращений',
     updated: 'Редакция от 1 декабря 2026 года. Проект документа.',
@@ -111,6 +136,20 @@ const rules: Record<'ru' | 'kk', Doc> = {
       ['Шұғыл жағдайлар', [
         'Егер қорқытып алу дәл қазір болып жатса немесе өмір мен денсаулыққа қауіп төнсе, Сыбайлас жемқорлыққа қарсы қызметтің 1424 call-орталығына немесе 102-ге қоңырау шалыңыз.',
       ]],
+    ],
+  },
+  en: {
+    title: 'Reporting rules',
+    updated: 'Version of 2 December 2026. Draft.',
+    sections: [
+      ['What you can report', ['Corruption offences and related violations: bribery, extortion, abuse of office, misuse of public funds, conflicts of interest, public procurement fraud.']],
+      ['How NAMYS handles a report', [
+        'A moderator reviews the report within three working days and may ask questions through anonymous messaging. A lawyer assesses the evidence and prepares the report. NAMYS files it in its own name with the Anti-Corruption Agency of the Republic of Kazakhstan or another competent authority.',
+        'Authorities generally do not consider anonymous complaints, except reports of a criminal offence being prepared or committed. A detailed description and evidence increase the chance of a result.',
+      ]],
+      ['Liability', ['By reporting, you confirm that you believe the information to be true. A knowingly false report is a criminal offence under Article 419 of the Criminal Code of Kazakhstan. An honest mistake in details carries no liability.']],
+      ['What will be declined', ['Spam, advertising, threats, insults, and reports with no sign of a violation.']],
+      ['Emergencies', ['If extortion is happening right now or there is a threat to life or health, call the Anti-Corruption Service hotline 1424 or the police at 102.']],
     ],
   },
 };

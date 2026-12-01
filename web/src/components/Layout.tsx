@@ -1,5 +1,5 @@
 import { Link, NavLink, Outlet } from 'react-router-dom';
-import { useI18n } from '../i18n';
+import { LANGS, useI18n } from '../i18n';
 import { useConfig } from '../config';
 import { isTelegram } from '../lib/telegram';
 import { Seal } from './Seal';
@@ -28,9 +28,13 @@ export function Header() {
           <NavLink to="/report" className="hide-m">{t.nav_report}</NavLink>
           <NavLink to="/status" className="hide-m">{t.nav_status}</NavLink>
           <NavLink to="/stats" className="hide-m">{t.nav_stats}</NavLink>
-          <button className="lang" onClick={() => setLang(lang === 'ru' ? 'kk' : 'ru')} lang={lang === 'ru' ? 'kk' : 'ru'}>
-            {t.langSwitch}
-          </button>
+          <NavLink to="/play" className="hide-m">{t.nav_play}</NavLink>
+          <div className="langs" role="group" aria-label={t.langSwitch}>
+            {LANGS.map((l) => (
+              <button key={l.code} lang={l.code} className={lang === l.code ? 'on' : ''} aria-pressed={lang === l.code} title={l.name}
+                onClick={() => setLang(l.code)}>{l.short}</button>
+            ))}
+          </div>
           <button className="exit" onClick={quickExit} title={t.quickExitHint}>{t.quickExit}</button>
         </nav>
       </div>
@@ -47,6 +51,7 @@ export function Footer() {
           <Link to="/privacy">{t.footer_privacy}</Link>
           <Link to="/rules">{t.footer_rules}</Link>
           <Link to="/stats">{t.nav_stats}</Link>
+          <Link to="/play">{t.nav_play}</Link>
           {!isTelegram() && <a href="/admin">{t.footer_staff}</a>}
         </div>
         <p>{t.footer_legal}</p>

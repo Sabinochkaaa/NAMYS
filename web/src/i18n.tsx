@@ -1,6 +1,11 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
 
-export type Lang = 'ru' | 'kk';
+export type Lang = 'ru' | 'kk' | 'en';
+export const LANGS: { code: Lang; short: string; name: string }[] = [
+  { code: 'kk', short: 'ҚАЗ', name: 'Қазақша' },
+  { code: 'ru', short: 'РУС', name: 'Русский' },
+  { code: 'en', short: 'ENG', name: 'English' },
+];
 
 const ru = {
   brandLine: 'Сообщить о коррупции безопасно',
@@ -238,6 +243,20 @@ const ru = {
   map_none: 'обращений нет',
   map_credit: 'Границы регионов 2022 года: geokz, CC BY 4.0',
   map_more: 'Вся статистика',
+  nav_play: 'Антистресс',
+  game_title: 'Снеси бюрократию',
+  game_text: 'Оттяните печать NAMYS, как рогатку, и отпустите. Каждая упавшая папка — минус одна отписка.',
+  game_score: 'Очки',
+  game_shots: 'Броски',
+  game_round: 'Башня',
+  game_aria: 'Игра: печать из рогатки сносит башню из папок с бюрократией',
+  game_win: 'Башня бюрократии снесена',
+  game_next: 'Следующая башня',
+  game_new: 'Начать заново',
+  game_note: 'Это игра для разрядки. Если столкнулись с настоящим вымогательством —',
+  game_cta: 'сообщите анонимно',
+  game_labels: ['Справка', 'Откат', 'Очередь', 'Ещё подпись', 'Печать', 'Приходите завтра', 'Конверт', 'Волокита', 'Копия копии', 'Не наш отдел', 'Главный штамп'] as string[],
+  game_floats: ['отказ отменён', 'волокита снесена', 'без очереди', 'без отката'] as string[],
   loading: 'Загрузка…',
   notFound: 'Страница не найдена',
   toHome: 'На главную',
@@ -478,17 +497,35 @@ const kk: Dict = {
   map_none: 'өтініш жоқ',
   map_credit: '2022 жылғы өңір шекаралары: geokz, CC BY 4.0',
   map_more: 'Толық статистика',
+  nav_play: 'Антистресс',
+  game_title: 'Бюрократияны құлат',
+  game_text: 'NAMYS мөрін салбыр сияқты тартып, жіберіңіз. Құлаған әр папка — бір сылтау азайды.',
+  game_score: 'Ұпай',
+  game_shots: 'Лақтыру',
+  game_round: 'Мұнара',
+  game_aria: 'Ойын: салбырдағы мөр бюрократия папкаларынан тұрғызылған мұнараны құлатады',
+  game_win: 'Бюрократия мұнарасы құлады',
+  game_next: 'Келесі мұнара',
+  game_new: 'Қайта бастау',
+  game_note: 'Бұл — көңіл көтеруге арналған ойын. Нақты қорқытып алуға тап болсаңыз —',
+  game_cta: 'жасырын хабарлаңыз',
+  game_labels: ['Анықтама', 'Пара', 'Кезек', 'Тағы қолтаңба', 'Мөр', 'Ертең келіңіз', 'Конверт', 'Әуре-сарсаң', 'Көшірменің көшірмесі', 'Біздің бөлім емес', 'Басты мөртаңба'],
+  game_floats: ['бас тарту жойылды', 'әуре-сарсаң бітті', 'кезексіз', 'парасыз'],
   loading: 'Жүктелуде…',
   notFound: 'Бет табылмады',
   toHome: 'Басты бетке',
 };
 
-const dicts = { ru, kk };
+import { en } from './i18n.en';
+const dicts = { ru, kk, en };
 
 function initialLang(): Lang {
   const p = new URLSearchParams(location.search).get('lang');
-  if (p === 'kk' || p === 'ru') return p;
-  return navigator.language?.startsWith('kk') ? 'kk' : 'ru';
+  if (p === 'kk' || p === 'ru' || p === 'en') return p;
+  const n = navigator.language ?? '';
+  if (n.startsWith('kk')) return 'kk';
+  if (n.startsWith('ru')) return 'ru';
+  return /^(be|uk|ky|uz|tg|hy|az)/.test(n) ? 'ru' : n.startsWith('en') ? 'en' : 'ru';
 }
 
 const Ctx = createContext<{ lang: Lang; t: Dict; setLang: (l: Lang) => void }>({ lang: 'ru', t: ru, setLang: () => {} });

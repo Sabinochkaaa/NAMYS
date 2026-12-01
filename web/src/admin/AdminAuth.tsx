@@ -8,14 +8,14 @@ export interface Me { staff: { id: string; name: string; email: string; role: 'a
 
 function Shell({ title, children, sub }: { title: string; sub?: string; children: React.ReactNode }) {
   return (
-    <div className="auth">
+    <main className="auth">
       <div className="auth-box">
         <p className="logo"><b>NAMYS</b><span>панель проверки</span></p>
         <h1>{title}</h1>
         {sub && <p className="muted" style={{ marginBottom: 24 }}>{sub}</p>}
         {children}
       </div>
-    </div>
+    </main>
   );
 }
 

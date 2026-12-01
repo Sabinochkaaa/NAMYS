@@ -95,7 +95,7 @@ function ReportPage({ session, onLogout, onDeleted }: { session: { token: string
   const decrypt = (m: Msg) => openText(m.ct_reporter, session.keys.publicKey, session.keys.privateKey) ?? '';
   const curIdx = FLOW.indexOf(r.status);
   const final = ['resolved', 'closed', 'rejected'].includes(r.status);
-  const fmt = (s: string) => new Date(s).toLocaleString(lang === 'kk' ? 'kk-KZ' : 'ru-RU', { dateStyle: 'medium', timeStyle: 'short' });
+  const fmt = (s: string) => new Date(s).toLocaleString(lang === 'kk' ? 'kk-KZ' : lang === 'en' ? 'en-GB' : 'ru-RU', { dateStyle: 'medium', timeStyle: 'short' });
 
   async function send() {
     if (!text.trim() && !files.length) return;

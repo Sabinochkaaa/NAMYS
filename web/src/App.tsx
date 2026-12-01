@@ -10,6 +10,7 @@ const Report = lazy(() => import('./pages/Report'));
 const Status = lazy(() => import('./pages/Status'));
 const Stats = lazy(() => import('./pages/Stats'));
 const Legal = lazy(() => import('./pages/Legal'));
+const Play = lazy(() => import('./pages/Play'));
 const AdminApp = lazy(() => import('./admin/AdminApp'));
 
 function NotFound() {
@@ -41,6 +42,7 @@ export default function App() {
                 <Route path="report" element={<Report />} />
                 <Route path="status" element={<Status />} />
                 <Route path="stats" element={<Stats />} />
+                <Route path="play" element={<Play />} />
                 <Route path="privacy" element={<Legal kind="privacy" />} />
                 <Route path="rules" element={<Legal kind="rules" />} />
                 <Route path="*" element={<NotFound />} />
