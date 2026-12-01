@@ -38,7 +38,7 @@ export interface Parts {
   thighL: THREE.Group; thighR: THREE.Group; shinL: THREE.Group; shinR: THREE.Group;
   face: Face;
 }
-export interface Face { setExpression(e: Expression): void; blink(v: number): void; look(x: number, y: number): void }
+export interface Face { setExpression(e: Expression): void; blink(v: number): void; look(x: number, y: number): void; setPhoto(texture: THREE.Texture | null): void }
 
 function mat(color: string, style: CharacterParams['style'], opts: Partial<THREE.MeshPhysicalMaterialParameters> = {}) {
   if (style === 'toon') return new THREE.MeshToonMaterial({ color });
