@@ -110,6 +110,9 @@ test('RELIEF: face photo is applied locally and can be removed without upload', 
   await page.getByRole('tab',{name:'Создать персонажа'}).click();
   await page.locator('input[type=file]').setInputFiles({name:'face.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/S9sAAAAASUVORK5CYII=','base64')});
   await expect(page.locator('.face-preview img')).toBeVisible();
+  await page.getByRole('tab',{name:'Свободная игра'}).click();
+  await page.getByRole('tab',{name:'Создать персонажа'}).click();
+  await expect(page.locator('.face-preview img')).toBeVisible();
   await page.getByRole('button',{name:'Убрать фото'}).click();
   await expect(page.locator('.face-preview')).toHaveCount(0);
   expect(apiCalls.filter(p=>p.includes('relief/generate'))).toEqual([]);
