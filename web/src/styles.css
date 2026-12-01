@@ -38,7 +38,7 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; scroll-padding-top: 96px; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 96px; overflow-x: clip; }
 body {
   margin: 0; background: var(--paper); color: var(--text);
   font: 400 17px/1.6 var(--font); font-feature-settings: 'cv11', 'ss01';
