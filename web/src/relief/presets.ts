@@ -31,6 +31,9 @@ export const TOOLS: ToolDef[] = [
   { id: 'hearts', cat: 'fun' },
   { id: 'slowmo', cat: 'fun' },
   { id: 'seam', cat: 'tools' },
+  { id: 'stretch', cat: 'tools' },
+  { id: 'rope', cat: 'physics' },
+  { id: 'squeeze', cat: 'tools' },
 ];
 
 /**

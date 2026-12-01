@@ -310,7 +310,7 @@ export const kk: Dict = {
     modes: { free: 'Еркін ойын', creator: 'Кейіпкер жасау', lab: 'Физика зертханасы', relax: 'Релакс', scene: 'Сахна' },
     tools: {
       grab: 'Қол', pillow: 'Жастық', plush: 'Жұмсақ доп', duck: 'Үйрек', ball: 'Секіргіш доп', blocks: 'Текшелер', feather: 'Қауырсын',
-      bubbles: 'Көпіршіктер', fan: 'Желдеткіш', trampoline: 'Батут', magnet: 'Магнит', confetti: 'Конфетти', hearts: 'Жүрекшелер', slowmo: 'Баяулату', seam: 'Тігісті ашу',
+      bubbles: 'Көпіршіктер', fan: 'Желдеткіш', trampoline: 'Батут', magnet: 'Магнит', confetti: 'Конфетти', hearts: 'Жүрекшелер', slowmo: 'Баяулату', seam: 'Тігісті ашу', stretch: 'Созу', rope: 'Арқан', squeeze: 'Қысу',
     },
     cats: { soft: 'Жұмсақ', toys: 'Ойыншықтар', tools: 'Құралдар', physics: 'Физика', fun: 'Әсерлер' },
     hint: 'Кейіпкерді тінтуірмен не саусақпен тартыңыз. Затты таңдап, сахнаны басыңыз.',

@@ -315,7 +315,7 @@ export const ru = {
     modes: { free: 'Свободная игра', creator: 'Создать персонажа', lab: 'Лаборатория физики', relax: 'Релакс', scene: 'Сцена' } as Record<string, string>,
     tools: {
       grab: 'Рука', pillow: 'Подушка', plush: 'Плюшевый мяч', duck: 'Уточка', ball: 'Мяч-попрыгун', blocks: 'Кубики', feather: 'Пёрышко',
-      bubbles: 'Пузыри', fan: 'Вентилятор', trampoline: 'Батут', magnet: 'Магнит', confetti: 'Конфетти', hearts: 'Сердечки', slowmo: 'Замедление', seam: 'Открыть шов',
+      bubbles: 'Пузыри', fan: 'Вентилятор', trampoline: 'Батут', magnet: 'Магнит', confetti: 'Конфетти', hearts: 'Сердечки', slowmo: 'Замедление', seam: 'Открыть шов', stretch: 'Растягивать', rope: 'Верёвка', squeeze: 'Сжать',
     } as Record<string, string>,
     cats: { soft: 'Мягкое', toys: 'Игрушки', tools: 'Инструменты', physics: 'Физика', fun: 'Эффекты' } as Record<string, string>,
     hint: 'Тяните персонажа мышью или пальцем. Выберите предмет и нажмите на сцену.',

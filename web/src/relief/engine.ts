@@ -11,7 +11,7 @@ import { ReliefAudio, type Sfx } from './audio';
  */
 export type ToolId =
   | 'grab' | 'pillow' | 'plush' | 'duck' | 'ball' | 'blocks' | 'feather' | 'bubbles' | 'fan'
-  | 'trampoline' | 'magnet' | 'confetti' | 'hearts' | 'slowmo' | 'seam' | 'cotton';
+  | 'trampoline' | 'magnet' | 'confetti' | 'hearts' | 'slowmo' | 'seam' | 'cotton' | 'rope' | 'stretch' | 'squeeze';
 export type Mode = 'free' | 'lab' | 'relax' | 'scene';
 export type EnvId = 'studio' | 'park' | 'space' | 'beach';
 
@@ -38,6 +38,9 @@ export class ReliefEngine {
   private faceX = 0;
   private faceY = 0;
   private seamOpen = false;
+  private ropeConstraint: CANNON.DistanceConstraint | null = null;
+  private ropeLine: THREE.Line;
+  private squeezeUntil = 0;
 
   private parts!: Parts;
   private charRoot = new THREE.Group();
@@ -163,6 +166,10 @@ export class ReliefEngine {
     this.scene.add(this.points);
 
     this.scene.add(this.charRoot);
+    const ropeGeometry = new THREE.BufferGeometry();
+    ropeGeometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3));
+    this.ropeLine = new THREE.Line(ropeGeometry, new THREE.LineBasicMaterial({ color: '#D98783', linewidth: 3 }));
+    this.ropeLine.visible = false; this.scene.add(this.ropeLine);
     this.setCharacter(character);
     this.setEnv('studio');
 
@@ -258,6 +265,14 @@ export class ReliefEngine {
     if (this.hatMesh) this.parts.head.remove(this.hatMesh);
     this.hatMesh = null;
     if (h !== 'none') { this.hatMesh = buildHat(h, color); this.parts.head.add(this.hatMesh); }
+  }
+
+  toggleRope() {
+    if (this.ropeConstraint) { this.world.removeConstraint(this.ropeConstraint); this.ropeConstraint = null; this.ropeLine.visible = false; return; }
+    const a = this.bodies.lowerArmL, b = this.bodies.lowerArmR;
+    if (!a || !b) return;
+    this.ropeConstraint = new CANNON.DistanceConstraint(a, b, Math.max(0.42, a.position.distanceTo(b.position)), 45);
+    this.ropeConstraint.collideConnected = false; this.world.addConstraint(this.ropeConstraint); this.ropeLine.visible = true;
   }
 
   setFace(file: File) {
@@ -393,9 +408,9 @@ export class ReliefEngine {
     if (this.tool === 'feather' && hit && this.meshFor.has(hit.object)) { this.tickle(hit.point); return; }
     if (this.tool === 'magnet') { this.magnetOn = true; this.updateMagnet(); return; }
     if (this.tool === 'fan') return;
-    if (hit && (this.tool === 'grab' || this.meshFor.has(hit.object) || hit.object.userData.item)) {
+    if (hit && (this.tool === 'grab' || this.tool === 'stretch' || this.meshFor.has(hit.object) || hit.object.userData.item)) {
       const body = this.meshFor.get(hit.object) ?? (hit.object.userData.item as Item).body;
-      this.startDrag(body, hit.point, this.meshFor.has(hit.object));
+      this.startDrag(body, hit.point, this.meshFor.has(hit.object), this.tool === 'stretch' ? 140 : 60);
       return;
     }
     if (this.tool !== 'grab') this.useTool(this.tool);
@@ -432,13 +447,13 @@ export class ReliefEngine {
 
   private onVisibility = () => { if (document.hidden) this.audio.stopMusic(); else if (this.mode === 'relax') this.audio.startMusic(); };
 
-  private startDrag(body: CANNON.Body, point: THREE.Vector3, isChar: boolean) {
+  private startDrag(body: CANNON.Body, point: THREE.Vector3, isChar: boolean, maxForce = 60) {
     const normal = new THREE.Vector3();
     this.camera.getWorldDirection(normal);
     const plane = new THREE.Plane().setFromNormalAndCoplanarPoint(normal.negate(), point);
     this.jointBody.position.set(point.x, point.y, point.z);
     const local = body.pointToLocalFrame(new CANNON.Vec3(point.x, point.y, point.z));
-    const constraint = new CANNON.PointToPointConstraint(body, local, this.jointBody, new CANNON.Vec3(0, 0, 0), 60);
+    const constraint = new CANNON.PointToPointConstraint(body, local, this.jointBody, new CANNON.Vec3(0, 0, 0), maxForce);
     this.world.addConstraint(constraint);
     this.drag = { constraint, plane, body, isChar };
     if (isChar) { this.knock(0.6); this.setExpression('surprised', 1400); this.audio.play('squeak', 0.5); this.calm += 1; }
@@ -485,6 +500,9 @@ export class ReliefEngine {
       case 'confetti': this.burst(p, 70, ['#F4B6B9', '#FFE08A', '#9FD8D3', '#B6A8F0', '#ffffff'], 4); this.audio.play('sparkle', 0.6); this.calm += 1; break;
       case 'hearts': this.burst(p, 40, ['#F28AA6', '#F7B2C4', '#E85D85'], 2.5); this.setExpression('laugh', 1200); this.audio.play('chime', 0.5); this.calm += 2; break;
       case 'slowmo': this.slowUntil = performance.now() + 4000; this.audio.play('chime', 0.4); break;
+      case 'rope': this.toggleRope(); this.audio.play('chime', 0.35); break;
+      case 'stretch': break;
+      case 'squeeze': this.squeezeUntil = performance.now() + 650; this.audio.play('thud', 0.5); break;
       case 'seam': {
         this.seamOpen = !this.seamOpen; this.parts.seam.visible = !this.seamOpen;
         if (this.seamOpen) {
@@ -687,6 +705,10 @@ export class ReliefEngine {
       // корпус не вращается волчком
       for (const n of ['pelvis', 'torso']) B[n].angularVelocity.scale(1 - 0.08 * k, B[n].angularVelocity);
     }
+    if (now < this.squeezeUntil) {
+      const center = B.torso.position;
+      for (const body of Object.values(B)) { const d = new CANNON.Vec3(center.x - body.position.x, center.y - body.position.y, center.z - body.position.z); if (d.lengthSquared() > 0.001) { d.normalize(); body.applyForce(d.scale(22 * body.mass)); } }
+    }
     for (const it of this.items) {
       if (it.float) it.body.applyForce(new CANNON.Vec3(0, -this.world.gravity.y * it.body.mass * 1.08, 0));
       if (this.wind.x) it.body.applyForce(new CANNON.Vec3(this.wind.x * it.body.mass * 4, 0, 0));
@@ -717,6 +739,7 @@ export class ReliefEngine {
       m.position.set(b.position.x, b.position.y, b.position.z);
       m.quaternion.set(b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w);
     }
+    if (this.ropeConstraint) { const a = this.bodies.lowerArmL.position, b = this.bodies.lowerArmR.position; const attr = this.ropeLine.geometry.attributes.position as THREE.BufferAttribute; attr.setXYZ(0, a.x, a.y, a.z); attr.setXYZ(1, b.x, b.y, b.z); attr.needsUpdate = true; this.ropeLine.geometry.computeBoundingSphere(); }
     for (const it of this.items) {
       it.mesh.position.set(it.body.position.x, it.body.position.y, it.body.position.z);
       it.mesh.quaternion.set(it.body.quaternion.x, it.body.quaternion.y, it.body.quaternion.z, it.body.quaternion.w);
@@ -790,7 +813,7 @@ export class ReliefEngine {
 
   /** Отладочная проверка, что физика реально работает (используется в E2E) */
   debugState() {
-    return { head: this.bodies.head?.position.y ?? 0, items: this.items.length, quality: this.quality, balance: this.balance };
+    return { head: this.bodies.head?.position.y ?? 0, items: this.items.length, quality: this.quality, balance: this.balance, rope: Boolean(this.ropeConstraint) };
   }
 
   dispose() {

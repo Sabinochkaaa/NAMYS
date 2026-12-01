@@ -18,6 +18,9 @@ const P: Record<ToolId, string> = {
   slowmo: 'M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 4-8 5-8 9',
   seam: 'M4 5l16 14M4 19 20 5M7 8l2 2m6 4 2 2M7 16l2-2m6-4 2-2',
   cotton: 'M7 18a4 4 0 0 1-.5-8 5.5 5.5 0 0 1 10.6-1.3A4.5 4.5 0 1 1 17 18z',
+  stretch: 'M3 12h18M3 12l5-5M3 12l5 5M21 12l-5-5M21 12l-5 5',
+  rope: 'M4 5c6 0 4 14 10 14s4-14 6-14M4 5l2-2M4 5l2 2M20 5l-2-2M20 5l-2 2',
+  squeeze: 'M4 12h5m6 0h5M7 8l-3 4 3 4m10-8 3 4-3 4M12 4v16',
 };
 
 export function ToolIcon({ id }: { id: ToolId }) {
