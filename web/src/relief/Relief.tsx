@@ -1,28 +1,280 @@
-import { useEffect,useRef,useState } from 'react';
-import { ReliefEngine,type ReliefTool } from './engine';
+import { useEffect, useRef, useState } from 'react';
+import { useI18n } from '../i18n';
+import { prefersReducedMotion } from '../lib/motion';
+import { ReliefEngine, type EngineStats, type EnvId, type Mode, type ToolId } from './engine';
+import { DEFAULT_CHARACTER, type CharacterParams } from './character';
+import { ROLES, TEMPLATES, TOOLS, paramsFromText } from './presets';
+import { ToolIcon } from './icons';
 import './relief.css';
 
-const tools:{id:ReliefTool;label:string;icon:string;group:string}[]=[
-{id:'grab',label:'Grab',icon:'✋',group:'Hands-on'},{id:'stretch',label:'Stretch',icon:'↔',group:'Hands-on'},{id:'rope',label:'Tie rope',icon:'〰',group:'Hands-on'},{id:'seam',label:'Open seams',icon:'✂',group:'Doll'},{id:'squeeze',label:'Squeeze',icon:'🫧',group:'Doll'},{id:'paint',label:'Toy paint',icon:'🖌',group:'Doll'},{id:'pillow',label:'Pillow',icon:'▰',group:'Objects'},{id:'mallet',label:'Foam mallet',icon:'🔨',group:'Objects'},{id:'ball',label:'Bouncy ball',icon:'●',group:'Objects'},{id:'spring',label:'Spring',icon:'↟',group:'Objects'},{id:'fan',label:'Air puff',icon:'≋',group:'Objects'},{id:'magnet',label:'Magnet',icon:'⌁',group:'Objects'},{id:'foam',label:'Cotton cloud',icon:'☁',group:'Effects'},{id:'confetti',label:'Confetti',icon:'✳',group:'Effects'}];
-const dolls=[{name:'MAMYK',kind:'The original',color:'#e9a26f'},{name:'BÖPE',kind:'Cotton bear',color:'#c9a58b'},{name:'BEEP',kind:'Little robot',color:'#8bc9c4'},{name:'MIYA',kind:'Dream cat',color:'#c5b5ed'},{name:'JULDYZ',kind:'Star doll',color:'#e6b2c1'}];
-export default function Relief(){
- const host=useRef<HTMLDivElement>(null),engine=useRef<ReliefEngine|null>(null),[tool,setTool]=useState<ReliefTool>('grab'),[tab,setTab]=useState('play'),[quality,setQuality]=useState<'auto'|'high'|'low'>('auto'),[sound,setSound]=useState(true),[name,setName]=useState('MAMYK'),[desc,setDesc]=useState(''),[face,setFace]=useState(''),[status,setStatus]=useState('Physics online · 60 FPS target');
- useEffect(()=>{if(!host.current)return;try{const e=new ReliefEngine(host.current);engine.current=e;setStatus('Ragdoll physics ready');}catch{setStatus('WebGL unavailable — try another browser');}return()=>{engine.current?.dispose();engine.current=null;};},[]);
- useEffect(()=>{engine.current?.setTool(tool);},[tool]);
- useEffect(()=>{const visibility=()=>engine.current?.setPaused(document.hidden);document.addEventListener('visibilitychange',visibility);return()=>document.removeEventListener('visibilitychange',visibility);},[]);
- useEffect(()=>{engine.current?.setCharacter(name);},[name]);
- const choose=(id:ReliefTool)=>{setTool(id);engine.current?.setTool(id);};
- const applyFace=(f:File)=>{if(!f.type.startsWith('image/'))return;const url=URL.createObjectURL(f);setFace(old=>{if(old)URL.revokeObjectURL(old);return url;});engine.current?.setFace(f);};
- return <main className="relief-new">
-  <header className="rn-top"><a className="rn-brand" href="/"><span className="rn-mark">N</span><span>NAMYS <b>RELIEF</b><small>PLAYGROUND / 3D PHYSICS</small></span></a><div className="rn-modes">{[['play','FREE PLAY'],['create','CREATE'],['lab','PHYSICS LAB'],['explosion','EXPLOSION LAB'],['relax','RELAX'],['room','CUSTOM ROOM']].map(([id,label])=><button key={id} className={tab===id?'active':''} onClick={()=>setTab(id)}>{label}</button>)}</div><div className="rn-actions"><button onClick={()=>setSound(v=>{engine.current?.setSound(!v);return !v;})}>{sound?'♫':'♪'}</button><button onClick={()=>engine.current?.reset()}>↺ RESET</button></div></header>
-  <section className="rn-layout"><div className="rn-stage"><div className="rn-scene" ref={host}/><div className="rn-stage-top"><span className="rn-live"><i/> LIVE PHYSICS</span><span>JOINTED RAGDOLL / CANNON PHYSICS</span></div><div className="rn-nameplate"><span className="rn-avatar">✿</span><span><b>{name}</b><small>PLUSH COMPANION · SERIES 01</small></span></div><div className="rn-hint">DRAG THE DOLL · PICK A TOOL · EXPERIMENT</div><div className="rn-status">{status}</div></div>
-   <aside className="rn-panel">{tab==='play'&&<><div className="rn-panel-head"><div><small>INTERACTION KIT</small><h2>Choose a tool</h2></div><span className="rn-count">14 TOOLS</span></div>{['Hands-on','Doll','Objects','Effects'].map(group=><section className="rn-tool-group" key={group}><h3>{group}</h3><div className="rn-tool-grid">{tools.filter(t=>t.group===group).map(t=><button key={t.id} className={tool===t.id?'selected':''} onClick={()=>choose(t.id)}><span>{t.icon}</span><b>{t.label}</b></button>)}</div></section>)}</>}
-   {tab==='create'&&<><small>CHARACTER STUDIO</small><h2>Meet your plush</h2><p className="rn-copy">Original soft-toy companions. No real people, no uploads to the server.</p><div className="rn-dolls">{dolls.map(d=><button key={d.name} className={name===d.name?'selected':''} onClick={()=>setName(d.name)}><i style={{background:d.color}}/><span><b>{d.name}</b><small>{d.kind}</small></span></button>)}</div><label className="rn-field">Character name<input maxLength={20} value={name} onChange={e=>setName(e.target.value)}/></label><label className="rn-field">Describe a new toy<textarea rows={3} value={desc} onChange={e=>setDesc(e.target.value)} placeholder="A mint-green moon rabbit with a tiny scarf…"/></label><button className="rn-primary" onClick={()=>{const d=desc.toLowerCase();setName(d.includes('robot')?'BEEP':d.includes('cat')?'MIYA':d.includes('bear')?'BÖPE':'MAMYK');}}>MAKE A LOCAL PRESET ↗</button><label className="rn-upload">＋ Add your own face texture<input type="file" accept="image/*" onChange={e=>{const f=e.target.files?.[0];if(f)applyFace(f);}}/></label>{face&&<><img className="rn-face-preview" src={face} alt="Local face preview"/><button className="rn-secondary" onClick={()=>{URL.revokeObjectURL(face);setFace('');engine.current?.clearFace();}}>Remove face photo</button></>}<small className="rn-note">Your photo stays in this browser tab. It is never sent to NAMYS servers.</small></>}
-   {tab==='lab'&&<><small>EXPERIMENT MODE</small><h2>Physics controls</h2><p className="rn-copy">Tune the simulation without leaving the scene.</p><label className="rn-field">Render quality<select value={quality} onChange={e=>{const q=e.target.value as typeof quality;setQuality(q);engine.current?.setQuality(q);}}><option value="auto">Auto</option><option value="high">High</option><option value="low">Battery saver</option></select></label><button className="rn-secondary" onClick={()=>choose('spring')}>Drop a giant spring</button><button className="rn-secondary" onClick={()=>choose('magnet')}>Magnetic play</button><button className="rn-secondary" onClick={()=>choose('foam')}>Cotton storm</button><button className="rn-secondary" onClick={()=>engine.current?.reset()}>Restore the doll</button></>}
-   {tab==='explosion'&&<><small>PARTICLE PLAYGROUND</small><h2>Explosion lab</h2><p className="rn-copy">Cartoon-safe bursts of cotton, foam and confetti. No injury simulation.</p><button className="rn-primary" onClick={()=>engine.current?.explode()}>✳ CONFETTI BURST</button><button className="rn-secondary" onClick={()=>engine.current?.cottonStorm()}>☁ COTTON STORM</button><button className="rn-secondary" onClick={()=>choose('foam')}>FOAM CLOUD TOOL</button><button className="rn-secondary" onClick={()=>engine.current?.reset()}>CLEAR & RESTORE</button></>}
-   {tab==='relax'&&<><small>LOW-STIMULATION MODE</small><h2>Take a breath</h2><p className="rn-copy">Slow motion, soft sounds and fewer particles.</p><button className="rn-primary" onClick={()=>{engine.current?.setTimeScale(.35);setSound(false);engine.current?.setSound(false);}}>SLOW & QUIET</button><button className="rn-secondary" onClick={()=>{engine.current?.setTimeScale(1);setSound(true);engine.current?.setSound(true);}}>RESTORE NORMAL SPEED</button><button className="rn-secondary" onClick={()=>engine.current?.reset()}>RESET COMPANION</button></>}
-   {tab==='room'&&<><small>YOUR LITTLE WORLD</small><h2>Room settings</h2><p className="rn-copy">A calm studio for experiments.</p><div className="rn-room-card"><span>☼</span><b>Soft studio</b><small>Warm light · cotton floor</small></div><label className="rn-field">Performance<select value={quality} onChange={e=>{const q=e.target.value as typeof quality;setQuality(q);engine.current?.setQuality(q);}}><option value="auto">Automatic</option><option value="high">High detail</option><option value="low">Low power</option></select></label><button className="rn-secondary" onClick={()=>engine.current?.reset()}>Reset room & character</button></>}
-   <div className="rn-panel-foot"><span>✦ MADE FOR A LITTLE RESET</span><span>v2.0 / LOCAL</span></div></aside></section>
-  <footer className="rn-bottom"><div><b>HOW TO PLAY</b><span>Choose a tool, then click the doll or the stage. Drag to move a body part.</span></div><div className="rn-bottom-actions"><button onClick={()=>{choose('seam');setTab('play');}}>✂ OPEN A SEAM</button><button onClick={()=>engine.current?.reset()}>↺ RESTORE</button></div></footer>
- </main>;
+/*
+ * NAMYS RELIEF — изолированный игровой модуль (отдельный чанк, свой обработчик ошибок).
+ * Не импортирует ничего из модулей обращений и не вызывает их API. Состояние — только в памяти вкладки.
+ */
+type Tab = 'free' | 'creator' | 'lab' | 'relax' | 'scene';
+
+export default function Relief() {
+  const { t } = useI18n();
+  const R = t.relief;
+  const host = useRef<HTMLDivElement>(null);
+  const engine = useRef<ReliefEngine | null>(null);
+  const [gl, setGl] = useState<'wait' | 'ok' | 'none'>('wait');
+  const [tab, setTab] = useState<Tab>('free');
+  const [tool, setTool] = useState<ToolId>('grab');
+  const [char, setChar] = useState<CharacterParams>(DEFAULT_CHARACTER);
+  const [stats, setStats] = useState<EngineStats | null>(null);
+  const [sound, setSound] = useState(true);
+  const [fx, setFx] = useState(true);
+  const [quality, setQuality] = useState<'auto' | 'high' | 'low'>('auto');
+
+  useEffect(() => {
+    const probe = document.createElement('canvas');
+    if (!(probe.getContext('webgl2') || probe.getContext('webgl'))) { setGl('none'); return; }
+    try {
+      const e = new ReliefEngine(host.current!, prefersReducedMotion(), DEFAULT_CHARACTER);
+      e.rememberParams(DEFAULT_CHARACTER);
+      e.onStats = setStats;
+      engine.current = e;
+      (window as unknown as { __relief?: ReliefEngine }).__relief = e; // для E2E-проверки физики
+      setGl('ok');
+    } catch {
+      setGl('none');
+    }
+    return () => { engine.current?.dispose(); engine.current = null; };
+  }, []);
+
+  const applyChar = (p: CharacterParams) => {
+    setChar(p);
+    engine.current?.rememberParams(p);
+    engine.current?.setCharacter(p);
+  };
+  const pickTab = (x: Tab) => {
+    setTab(x);
+    const mode: Mode = x === 'lab' ? 'lab' : x === 'relax' ? 'relax' : x === 'scene' ? 'scene' : 'free';
+    engine.current?.setMode(mode);
+  };
+  const pickTool = (x: ToolId) => { setTool(x); if (engine.current) engine.current.tool = x; };
+
+  const tools = TOOLS.filter((x) => (tab === 'relax' ? ['grab', 'feather', 'bubbles', 'hearts', 'plush'].includes(x.id) : true));
+
+  return (
+    <div className="relief">
+      <header className="relief-head wrap">
+        <div>
+          <h1>{R.title}</h1>
+          <p className="relief-sub">{R.subtitle}</p>
+        </div>
+        <p className="relief-intro">{R.intro}</p>
+      </header>
+
+      <div className="wrap">
+        <div className="relief-tabs" role="tablist" aria-label={R.title}>
+          {(['free', 'creator', 'lab', 'relax', 'scene'] as Tab[]).map((x) => (
+            <button key={x} role="tab" type="button" aria-selected={tab === x} onClick={() => pickTab(x)}>{R.modes[x]}</button>
+          ))}
+        </div>
+
+        <div className={`relief-grid${tab === 'creator' ? ' with-side' : ''}${tab === 'lab' || tab === 'relax' || tab === 'scene' ? ' with-side narrow' : ''}`}>
+          <div className="relief-stage">
+            <div className="relief-host" ref={host} />
+            {gl === 'none' && <div className="relief-nogl" role="alert">{R.noGl}</div>}
+            {gl === 'ok' && (
+              <>
+                <div className="glass relief-card">
+                  <b>{char.name || '—'}</b>
+                  {char.role !== 'none' && <span>{R.roles[char.role]}</span>}
+                </div>
+                <div className="glass relief-ctrl" role="group" aria-label={R.quality}>
+                  <button type="button" aria-pressed={sound} onClick={() => { setSound(!sound); engine.current?.audio.setEnabled(!sound); if (!sound && tab === 'relax') engine.current?.audio.startMusic(); }}>{R.sound}</button>
+                  <button type="button" aria-pressed={fx} onClick={() => { setFx(!fx); engine.current?.setEffects(!fx); }}>{R.effects}</button>
+                  <select aria-label={R.quality} value={quality} onChange={(e) => { const q = e.target.value as typeof quality; setQuality(q); engine.current?.setQuality(q); }}>
+                    <option value="auto">{R.qAuto}</option><option value="high">{R.qHigh}</option><option value="low">{R.qLow}</option>
+                  </select>
+                  <button type="button" onClick={() => engine.current?.reset()}>{R.reset}</button>
+                </div>
+                {stats && (
+                  <div className="glass relief-calm" aria-label={`${R.calm}: ${stats.calm}%`}>
+                    <span>{R.calm}</span>
+                    <span className="meter" aria-hidden="true"><i style={{ width: `${stats.calm}%` }} /></span>
+                    <span className="fps">{stats.fps} fps · {stats.quality === 'high' ? R.qHigh : R.qLow}</span>
+                  </div>
+                )}
+                {tab !== 'creator' && tab !== 'scene' && (
+                  <div className="glass relief-tools" role="toolbar" aria-label={R.hint}>
+                    {tools.map((x) => (
+                      <button key={x.id} type="button" aria-pressed={tool === x.id} title={`${R.tools[x.id]} · ${R.cats[x.cat]}`} onClick={() => pickTool(x.id)}>
+                        <ToolIcon id={x.id} /><span>{R.tools[x.id]}</span>
+                      </button>
+                    ))}
+                    <button type="button" className="relief-apply" onClick={() => engine.current?.throwSelected()}>{R.throw}</button>
+                  </div>
+                )}
+                {tab === 'relax' && !prefersReducedMotion() && <Breath />}
+              </>
+            )}
+          </div>
+
+          {tab === 'creator' && <Creator value={char} onApply={applyChar} onFace={(f) => engine.current?.setFace(f)} onClearFace={() => engine.current?.clearFace()} />}
+          {tab === 'lab' && <Lab engine={engine.current} />}
+          {tab === 'relax' && (
+            <aside className="relief-side glass-light">
+              <p>{R.relax.text}</p>
+              <p className="muted small">{R.hint}</p>
+            </aside>
+          )}
+          {tab === 'scene' && <SceneSide engine={engine.current} char={char} onApply={applyChar} />}
+        </div>
+        <p className="muted small relief-hint">{R.hint}</p>
+      </div>
+    </div>
+  );
+}
+
+function Breath() {
+  const { t } = useI18n();
+  const [phase, setPhase] = useState<'in' | 'out'>('in');
+  useEffect(() => {
+    let alive = true;
+    const cycle = (p: 'in' | 'out') => { if (!alive) return; setPhase(p); setTimeout(() => cycle(p === 'in' ? 'out' : 'in'), p === 'in' ? 4000 : 6000); };
+    cycle('in');
+    return () => { alive = false; };
+  }, []);
+  return <div className={`breath ${phase}`} aria-live="polite"><span>{phase === 'in' ? t.relief.relax.inhale : t.relief.relax.exhale}</span></div>;
+}
+
+function Lab({ engine }: { engine: ReliefEngine | null }) {
+  const { t } = useI18n();
+  const L = t.relief.lab;
+  const [g, setG] = useState(-9.8);
+  const [ts, setTs] = useState(1);
+  const [b, setB] = useState(0.35);
+  const [w, setW] = useState(0);
+  return (
+    <aside className="relief-side glass-light">
+      <label className="slider"><span>{L.gravity}: {g.toFixed(1)}</span><input type="range" min={-20} max={3} step={0.1} value={g} onChange={(e) => { const v = +e.target.value; setG(v); engine?.setGravity(v); }} /></label>
+      <label className="slider"><span>{L.time}: ×{ts.toFixed(2)}</span><input type="range" min={0.1} max={2} step={0.05} value={ts} onChange={(e) => { const v = +e.target.value; setTs(v); engine?.setTimeScale(v); }} /></label>
+      <label className="slider"><span>{L.bounce}: {b.toFixed(2)}</span><input type="range" min={0} max={0.98} step={0.02} value={b} onChange={(e) => { const v = +e.target.value; setB(v); engine?.setBounciness(v); }} /></label>
+      <label className="slider"><span>{L.wind}: {w.toFixed(1)}</span><input type="range" min={-6} max={6} step={0.1} value={w} onChange={(e) => { const v = +e.target.value; setW(v); engine?.setWind(v); }} /></label>
+      <div className="row-btns">
+        <button type="button" className="btn ghost small" onClick={() => { setG(0); engine?.setGravity(0); }}>{L.zeroG}</button>
+        <button type="button" className="btn ghost small" onClick={() => { setG(-9.8); setTs(1); setW(0); engine?.setGravity(-9.82); engine?.setTimeScale(1); engine?.setWind(0); }}>{L.normal}</button>
+      </div>
+    </aside>
+  );
+}
+
+function SceneSide({ engine, char, onApply }: { engine: ReliefEngine | null; char: CharacterParams; onApply: (p: CharacterParams) => void }) {
+  const { t } = useI18n();
+  const [env, setEnv] = useState<EnvId>('studio');
+  return (
+    <aside className="relief-side glass-light">
+      <div className="env-grid" role="radiogroup" aria-label={t.relief.modes.scene}>
+        {(['studio', 'park', 'space', 'beach'] as EnvId[]).map((x) => (
+          <button key={x} type="button" role="radio" aria-checked={env === x} className={`env env-${x}`} onClick={() => { setEnv(x); engine?.setEnv(x); }}>{t.relief.envs[x]}</button>
+        ))}
+      </div>
+      <label className="field"><span className="lbl">{t.relief.cr.hat}</span>
+        <select value={char.hat} onChange={(e) => onApply({ ...char, hat: e.target.value as CharacterParams['hat'] })}>
+          {Object.entries(t.relief.hats).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+        </select></label>
+      <label className="check"><input type="checkbox" checked={char.glasses} onChange={(e) => onApply({ ...char, glasses: e.target.checked })} /><span>{t.relief.cr.glasses}</span></label>
+    </aside>
+  );
+}
+
+function Creator({ value, onApply, onFace, onClearFace }: { value: CharacterParams; onApply: (p: CharacterParams) => void; onFace: (f: File) => void; onClearFace: () => void }) {
+  const { t } = useI18n();
+  const C = t.relief.cr;
+  const [p, setP] = useState(value);
+  const [desc, setDesc] = useState('');
+  const [ai, setAi] = useState<{ enabled: boolean } | null>(null);
+  const [consent, setConsent] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [img, setImg] = useState('');
+  const [face, setFace] = useState('');
+  useEffect(() => () => { if (face) URL.revokeObjectURL(face); }, [face]);
+  const [err, setErr] = useState('');
+  useEffect(() => { fetch('/api/v1/relief/ai', { cache: 'no-store' }).then((r) => r.json()).then(setAi).catch(() => setAi({ enabled: false })); }, []);
+  const set = <K extends keyof CharacterParams>(k: K, v: CharacterParams[K]) => setP((x) => ({ ...x, [k]: v }));
+
+  async function generate() {
+    setErr(''); setBusy(true); setImg('');
+    try {
+      const r = await fetch('/api/v1/relief/generate', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ description: desc, style: p.style, consent: true }), cache: 'no-store' });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) { setErr(j.error === 'real_person' ? C.realPerson : j.error === 'not_configured' ? C.aiOff : C.aiErr); return; }
+      setImg(j.image);
+      setP((x) => paramsFromText(desc, x));
+    } catch { setErr(C.aiErr); } finally { setBusy(false); }
+  }
+
+  const colorField = (k: 'skin' | 'hairColor' | 'outfit' | 'accent' | 'pants' | 'shoes') => (
+    <label className="swatch"><input type="color" value={p[k]} onChange={(e) => set(k, e.target.value)} /><span>{C[k]}</span></label>
+  );
+  const sel = <K extends 'species' | 'hair' | 'expression' | 'style' | 'hat' | 'role'>(k: K, label: string, opts: Record<string, string>) => (
+    <label className="field"><span className="lbl">{label}</span>
+      <select value={p[k] as string} onChange={(e) => set(k, e.target.value as CharacterParams[K])}>
+        {Object.entries(opts).map(([key, v]) => <option key={key} value={key}>{v}</option>)}
+      </select></label>
+  );
+
+  return (
+    <aside className="relief-side glass-light creator">
+      <p className="small muted">{C.fictional}</p>
+      <h2>{C.templates}</h2>
+      <div className="tpl-grid">
+        {TEMPLATES.map((tp) => (
+          <button key={tp.name} type="button" className="tpl" onClick={() => { setP(tp); onApply(tp); }} style={{ ['--c1' as string]: tp.outfit, ['--c2' as string]: tp.hairColor }}>
+            <span className="dot" aria-hidden="true" />{tp.name}
+          </button>
+        ))}
+      </div>
+
+      <div className="row2">
+        <label className="field"><span className="lbl">{C.name}</span><input type="text" maxLength={20} value={p.name} onChange={(e) => set('name', e.target.value.replace(/[^\p{L}\p{N} \-]/gu, ''))} /></label>
+        {sel('role', C.role, Object.fromEntries(ROLES.map((r) => [r, t.relief.roles[r]])))}
+        {sel('species', C.species, t.relief.species)}
+        {sel('hair', C.hair, t.relief.hairs)}
+        {sel('expression', C.expression, t.relief.expressions)}
+        {sel('style', C.style, t.relief.styles)}
+        {sel('hat', C.hat, t.relief.hats)}
+        <label className="check" style={{ alignSelf: 'end', marginBottom: 20 }}><input type="checkbox" checked={p.glasses} onChange={(e) => set('glasses', e.target.checked)} /><span>{C.glasses}</span></label>
+      </div>
+      <fieldset className="swatches"><legend>{C.colors}</legend>
+        {colorField('skin')}{colorField('hairColor')}{colorField('outfit')}{colorField('accent')}{colorField('pants')}{colorField('shoes')}
+      </fieldset>
+      <label className="field face-upload"><span className="lbl">{C.facePhoto}</span><input type="file" accept="image/*" onChange={(e) => { const f = e.target.files?.[0]; if (!f) return; const url = URL.createObjectURL(f); setFace((old) => { if (old) URL.revokeObjectURL(old); return url; }); onFace(f); }} /></label>
+      {face && <div className="face-preview"><img src={face} alt={C.facePhoto} /><button type="button" className="btn ghost small" onClick={() => { URL.revokeObjectURL(face); setFace(''); onClearFace(); }}>{C.removeFace}</button></div>}
+      <p className="hint">{C.facePrivacy}</p>
+      <button type="button" className="btn primary" onClick={() => onApply(p)}>{C.apply}</button>
+
+      <hr />
+      <label className="field"><span className="lbl">{C.describe}</span>
+        <textarea value={desc} maxLength={400} onChange={(e) => setDesc(e.target.value)} rows={3} aria-describedby="desc-h" />
+        <span className="hint" id="desc-h">{C.describeHint}</span></label>
+      <button type="button" className="btn ghost" disabled={desc.trim().length < 3} onClick={() => { const n = paramsFromText(desc, p); setP(n); onApply(n); }}>{C.local}</button>
+      <p className="hint">{C.localNote}</p>
+
+      <div className="ai-box">
+        <b>{C.ai}</b>
+        {ai && !ai.enabled ? <p className="notice warn small">{C.aiOff}</p> : (
+          <>
+            <label className="check"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} /><span className="small">{C.aiConsent}</span></label>
+            <button type="button" className="btn primary" disabled={!ai?.enabled || !consent || busy || desc.trim().length < 3} onClick={generate}>{busy ? C.aiBusy : C.ai}</button>
+          </>
+        )}
+        {err && <p className="field-error" role="alert">{err}</p>}
+        {img && (
+          <figure className="ai-result">
+            <img src={img} alt={C.aiResult} />
+            <figcaption className="hint">{C.aiNote}</figcaption>
+            <div className="row-btns">
+              <button type="button" className="btn primary small" onClick={() => onApply(p)}>{C.aiUse}</button>
+              <button type="button" className="btn ghost small" onClick={() => setImg('')}>{C.aiEdit}</button>
+            </div>
+          </figure>
+        )}
+      </div>
+    </aside>
+  );
 }
