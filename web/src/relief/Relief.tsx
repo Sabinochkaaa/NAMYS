@@ -114,7 +114,7 @@ export default function Relief() {
             )}
           </div>
 
-          {tab === 'creator' && <Creator value={char} onApply={applyChar} />}
+          {tab === 'creator' && <Creator value={char} onApply={applyChar} engine={engine.current} />}
           {tab === 'lab' && <Lab engine={engine.current} />}
           {tab === 'relax' && (
             <aside className="relief-side glass-light">
@@ -182,7 +182,7 @@ function SceneSide({ engine, char, onApply }: { engine: ReliefEngine | null; cha
   );
 }
 
-function Creator({ value, onApply }: { value: CharacterParams; onApply: (p: CharacterParams) => void }) {
+function Creator({ value, onApply, engine }: { value: CharacterParams; onApply: (p: CharacterParams) => void; engine: ReliefEngine | null }) {
   const { t } = useI18n();
   const C = t.relief.cr;
   const [p, setP] = useState(value);
