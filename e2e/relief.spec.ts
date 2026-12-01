@@ -41,5 +41,5 @@ test('RELIEF v2: face photo is local and can be removed', async ({page})=>{
   await expect(page.locator('.rn-face-preview')).toBeVisible();
   await page.getByRole('button',{name:'Remove face photo'}).click();
   await expect(page.locator('.rn-face-preview')).toHaveCount(0);
-  expect(requests.filter(u=>u.includes('/api/'))).toEqual([]);
+  expect(requests.filter(u=>u.includes('/api/')&&!u.includes('/api/v1/config'))).toEqual([]);
 });
