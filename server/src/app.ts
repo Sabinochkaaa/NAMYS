@@ -82,7 +82,7 @@ export async function buildApp({ telegram = true, logger = true }: { telegram?: 
       },
     });
     app.setNotFoundHandler((req, reply) => {
-      if (req.url.startsWith('/api/') || req.url.startsWith('/assets/') || req.method !== 'GET') return reply.code(404).send({ error: 'not_found' });
+      if (req.url.startsWith('/api/') || req.url.startsWith('/assets/') || req.url.startsWith('/media/') || req.method !== 'GET') return reply.code(404).send({ error: 'not_found' });
       return reply.header('cache-control', 'no-cache').sendFile('index.html');
     });
   }

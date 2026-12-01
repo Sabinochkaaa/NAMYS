@@ -1,4 +1,5 @@
-import { Link, NavLink, Outlet } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { LANGS, useI18n } from '../i18n';
 import { useConfig } from '../config';
 import { isTelegram } from '../lib/telegram';
@@ -63,12 +64,23 @@ export function Footer() {
 export function Layout() {
   const { t } = useI18n();
   const cfg = useConfig();
+  const home = useLocation().pathname === '/';
+  const [solid, setSolid] = useState(false);
+  useEffect(() => {
+    const on = () => setSolid(scrollY > 40);
+    on();
+    addEventListener('scroll', on, { passive: true });
+    return () => removeEventListener('scroll', on);
+  }, []);
+  useEffect(() => { scrollTo(0, 0); }, [home]);
   return (
     <>
-      {cfg?.pilotMode && (
-        <div className="pilot" role="status"><div className="wrap">{t.pilot}</div></div>
-      )}
-      <Header />
+      <div className={`topbar ${home ? 'over' : ''} ${solid ? 'solid' : ''}`}>
+        {cfg?.pilotMode && (
+          <div className="pilot" role="status"><div className="wrap">{t.pilot}</div></div>
+        )}
+        <Header />
+      </div>
       <main id="main"><Outlet /></main>
       <Footer />
     </>

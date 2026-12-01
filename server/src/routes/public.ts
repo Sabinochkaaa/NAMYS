@@ -11,6 +11,9 @@ import { scan } from '../lib/clamav.js';
 import { encryptForOrg, isValidPublicKey } from '../lib/envelope.js';
 import { verifyInitData } from '../lib/telegram.js';
 import { storage } from '../lib/storage.js';
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { ANONYMITY, CATEGORIES, CODE_RE, FINAL_STATUSES, REGIONS, SPHERES } from '../constants.js';
 
 const B64 = /^[A-Za-z0-9+/=]+$/;
@@ -42,6 +45,10 @@ async function orgPublicKey(purpose: 'reports' | 'contacts') {
   return r.rows[0]?.public_key ?? null;
 }
 
+const MEDIA = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../web/dist/media');
+const heroVideo = existsSync(path.join(MEDIA, 'hero.mp4'));
+const heroImage = existsSync(path.join(MEDIA, 'hero.jpg'));
+
 // Попытки входа по коду: счётчик в памяти, без IP
 const codeAttempts = new Map<string, { n: number; until: number }>();
 
@@ -52,6 +59,7 @@ export async function publicRoutes(app: FastifyInstance) {
     maxFileMb: config.maxFileMb,
     maxFiles: config.maxFiles,
     telegram: Boolean(config.telegramToken),
+    hero: { video: heroVideo, image: heroImage },
   }));
 
   app.get('/api/pow', async () => issueChallenge());

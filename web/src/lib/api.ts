@@ -45,4 +45,5 @@ export interface PublicConfig {
   maxFileMb: number;
   maxFiles: number;
   telegram: boolean;
+  hero?: { video: boolean; image: boolean };
 }
