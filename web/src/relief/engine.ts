@@ -38,14 +38,14 @@ export class ReliefEngine {
     this.floor=new CANNON.Body({mass:0,shape:new CANNON.Plane(),material:new CANNON.Material({friction:.8,restitution:.18})}); this.floor.quaternion.setFromEuler(-Math.PI/2,0,0); this.world.addBody(this.floor);
     const back=new THREE.Mesh(new THREE.CircleGeometry(5,64),new THREE.MeshBasicMaterial({color:'#f8f0e9'})); back.position.set(0,3,-3.8); this.scene.add(back);
     this.scene.add(this.dollGroup); this.buildDoll();
-    this.world.solver.iterations=12; this.world.allowSleep=true;
+    const solver=new CANNON.GSSolver(); solver.iterations=12; this.world.solver=solver; this.world.allowSleep=true;
     this.resize=new ResizeObserver(()=>this.onResize()); this.resize.observe(host); this.onResize();
     this.renderer.domElement.addEventListener('pointerdown',this.down); window.addEventListener('pointermove',this.move); window.addEventListener('pointerup',this.up);
     this.tick();
   }
   private body(shape:CANNON.Shape,mass:number,pos:CANNON.Vec3,material?:CANNON.Material){const b=new CANNON.Body({mass,shape,position:pos,material,linearDamping:.18,angularDamping:.28}); b.allowSleep=false; this.world.addBody(b); return b;}
   private addPart(name:string,pos:CANNON.Vec3,radius:number,color:THREE.Material,scale:THREE.Vector3):Part{
-    const body=this.body(new CANNON.Sphere(radius),name==='head'?1.2:1,pos,new CANNON.Material({friction:.55,restitution:.08}));
+    const rounded=['head','neck','left-hand','right-hand','left-foot','right-foot'].includes(name); const shape:CANNON.Shape=rounded?new CANNON.Sphere(radius):new CANNON.Box(V(scale.x*.5,scale.y*.5,scale.z*.5)); const body=this.body(shape,name==='head'?1.2:1,pos,new CANNON.Material({friction:.65,restitution:.06}));
     const mesh=new THREE.Mesh(new THREE.SphereGeometry(1,24,18),color); mesh.scale.copy(scale); mesh.castShadow=true; mesh.receiveShadow=true; this.dollGroup.add(mesh);
     const p={body,mesh,home:pos.clone(),name}; this.parts.push(p); return p;
   }
@@ -68,7 +68,7 @@ export class ReliefEngine {
     this.link(pelvis,torso,.68); this.link(torso,neck,.38); this.link(neck,head,.47);
     this.link(torso,lu,.72); this.link(lu,ll,.53); this.link(torso,ru,.72); this.link(ru,rl,.53);
     this.link(pelvis,lt,.58); this.link(lt,lf,.59); this.link(pelvis,rt,.58); this.link(rt,rf,.59);
-    this.addFace(head); this.faceMesh=new THREE.Mesh(new THREE.PlaneGeometry(.42,.42),new THREE.MeshBasicMaterial({color:'#f5d7c4'})); this.faceMesh.position.set(0,2.9,.435); this.dollGroup.add(this.faceMesh);
+    this.addFace(head); this.faceMesh=new THREE.Mesh(new THREE.SphereGeometry(1,32,24),new THREE.MeshBasicMaterial({color:'#fff7eb'})); this.faceMesh.scale.set(.52,.28,.085); this.faceMesh.position.set(0,2.9,.365); this.dollGroup.add(this.faceMesh);
     const eye1=new THREE.Mesh(new THREE.SphereGeometry(.045,16,12),this.dollMats.eye); eye1.position.set(-.13,2.98,.34); this.dollGroup.add(eye1);
     const eye2=eye1.clone(); eye2.position.x=.13; this.dollGroup.add(eye2);
     const cheeks=new THREE.Mesh(new THREE.SphereGeometry(.06,16,12),mat('#ef9b9b')); cheeks.position.set(-.24,2.82,.34); this.dollGroup.add(cheeks); const cheek2=cheeks.clone(); cheek2.position.x=.24; this.dollGroup.add(cheek2);
@@ -78,7 +78,7 @@ export class ReliefEngine {
     // Soft silhouette accents
     const patch=new THREE.Mesh(new THREE.CircleGeometry(.16,32),mat('#e8a6ad')); patch.position.set(.23,2.18,.47); this.dollGroup.add(patch);
   }
-  private addFace(head:Part){const g=new THREE.SphereGeometry(1,24,18); const m=new THREE.Mesh(g,this.dollMats.white); m.scale.set(.52,.28,.08); m.position.set(0,2.9,.35); this.dollGroup.add(m);}
+  private addFace(_head:Part){/* face patch is created in buildDoll so a local photo can replace its material map */}
   private onResize=()=>{const w=Math.max(1,this.host.clientWidth),h=Math.max(1,this.host.clientHeight); this.camera.aspect=w/h; this.camera.updateProjectionMatrix(); this.renderer.setSize(w,h,false);};
   private down=(e:PointerEvent)=>{const r=this.renderer.domElement.getBoundingClientRect(); this.pointer.set(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1); this.ray.setFromCamera(this.pointer,this.camera);
     const hits=this.ray.intersectObjects(this.parts.map(p=>p.mesh),false); if(hits.length){const p=this.parts.find(x=>x.mesh===hits[0].object); if(p){this.selected=p;this.pointerDown=true;this.renderer.domElement.setPointerCapture(e.pointerId); if(this.tool==='seam')this.cutSeam(); else if(this.tool==='squeeze')this.squeeze(); else if(this.tool==='stretch')this.stretch(p); else if(this.tool==='paint')this.paint(); else if(this.tool==='rope')this.tie(); else if(this.tool==='confetti')this.burst(); else if(this.tool==='foam')this.foam(); else if(this.tool==='grab')this.soundTick(420);}} else this.useToolAt(e); };
@@ -104,7 +104,7 @@ export class ReliefEngine {
   setQuality(q:'auto'|'high'|'low'){this.quality=q;this.renderer.setPixelRatio(Math.min(devicePixelRatio,q==='low'?1:q==='high'?2:1.5));this.onResize();}
   setSound(v:boolean){this.sound=v;}
   setPaused(v:boolean){this.paused=v;}
-  setFace(file:File){const url=URL.createObjectURL(file);const img=new Image();img.onload=()=>{this.faceImage=img;this.faceCanvas.width=512;this.faceCanvas.height=512;const c=this.faceCanvas.getContext('2d')!;c.fillStyle='#f4d2bc';c.fillRect(0,0,512,512);const s=Math.min(512/img.width,512/img.height);c.drawImage(img,(512-img.width*s)/2,(512-img.height*s)/2,img.width*s,img.height*s);this.face?.dispose();this.face=new THREE.CanvasTexture(this.faceCanvas);this.face.colorSpace=THREE.SRGBColorSpace;if(this.faceMesh){const material=this.faceMesh.material as THREE.MeshBasicMaterial;material.map=this.face;material.color.set('#ffffff');material.needsUpdate=true;}URL.revokeObjectURL(url);};img.src=url;}
+  setFace(file:File){const url=URL.createObjectURL(file);const img=new Image();img.onload=()=>{this.faceImage=img;this.faceCanvas.width=512;this.faceCanvas.height=512;const c=this.faceCanvas.getContext('2d')!;c.clearRect(0,0,512,512);const s=Math.max(512/img.width,512/img.height);c.drawImage(img,(512-img.width*s)/2,(512-img.height*s)/2,img.width*s,img.height*s);this.face?.dispose();this.face=new THREE.CanvasTexture(this.faceCanvas);this.face.colorSpace=THREE.SRGBColorSpace;if(this.faceMesh){const material=this.faceMesh.material as THREE.MeshBasicMaterial;material.map=this.face;material.color.set('#ffffff');material.needsUpdate=true;}URL.revokeObjectURL(url);};img.src=url;}
   private soundTick(freq:number){if(!this.sound)return;try{this.audio??=new AudioContext();const o=this.audio.createOscillator(),g=this.audio.createGain();o.frequency.value=freq;o.type='sine';g.gain.setValueAtTime(.035,this.audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,this.audio.currentTime+.12);o.connect(g);g.connect(this.audio.destination);o.start();o.stop(this.audio.currentTime+.13);}catch{}}
   dispose(){cancelAnimationFrame(this.raf);this.resize?.disconnect();this.renderer.domElement.removeEventListener('pointerdown',this.down);window.removeEventListener('pointermove',this.move);window.removeEventListener('pointerup',this.up);this.world.bodies.slice().forEach(b=>this.world.removeBody(b));this.renderer.dispose();this.face?.dispose();this.audio?.close();this.host.removeChild(this.renderer.domElement);}
 }
