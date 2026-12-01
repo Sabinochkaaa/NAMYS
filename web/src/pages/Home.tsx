@@ -2,10 +2,12 @@ import { Fragment } from 'react';
 import { Link } from 'react-router-dom';
 import { useI18n } from '../i18n';
 import { CipherDemo } from '../components/CipherDemo';
+import { Reveal, SealCoin, useTilt } from '../components/Scene3D';
 
 export default function Home() {
   const { t } = useI18n();
   const flow = ['received', 'in_review', 'need_info', 'transferred', 'resolved'];
+  const stage = useTilt<HTMLDivElement>(9);
   return (
     <>
       <section className="hero">
@@ -22,18 +24,25 @@ export default function Home() {
               <Link to="/status" className="btn ghost">{t.hero_status}</Link>
             </div>
           </div>
-          <aside className="ledger" aria-labelledby="ledger-h">
-            <h2 id="ledger-h">{t.ledger_title}</h2>
-            <dl>
-              {t.ledger_rows.map(([k, v]) => (
-                <div className="row" key={k}>
-                  <dt>{k}</dt>
-                  <dd><span className="blank" aria-hidden="true" /><span className="val">{v}</span></dd>
-                </div>
-              ))}
-            </dl>
-            <p className="foot">{t.ledger_foot}</p>
-          </aside>
+          <div className="stage" ref={stage}>
+            <div className="stage-inner">
+              <div className="paper-back" aria-hidden="true" />
+              <div className="paper-back two" aria-hidden="true" />
+            <aside className="ledger" aria-labelledby="ledger-h">
+              <h2 id="ledger-h">{t.ledger_title}</h2>
+              <dl>
+                {t.ledger_rows.map(([k, v]) => (
+                  <div className="row" key={k}>
+                    <dt>{k}</dt>
+                    <dd><span className="blank" aria-hidden="true" /><span className="val">{v}</span></dd>
+                  </div>
+                ))}
+              </dl>
+              <p className="foot">{t.ledger_foot}</p>
+            </aside>
+              <SealCoin />
+            </div>
+          </div>
         </div>
       </section>
 
@@ -42,7 +51,7 @@ export default function Home() {
           <h2>{t.how_title}</h2>
           <ol className="steps">
             {t.how_steps.map(([h, p]) => (
-              <li key={h}><h3>{h}</h3><p>{p}</p></li>
+              <li key={h} className="step3d"><Reveal><h3>{h}</h3><p>{p}</p></Reveal></li>
             ))}
           </ol>
         </div>
@@ -54,7 +63,7 @@ export default function Home() {
             <h2 style={{ marginBottom: 0 }}>{t.demo_title}</h2>
             <p>{t.demo_text}</p>
           </div>
-          <CipherDemo />
+          <Reveal><CipherDemo /></Reveal>
         </div>
       </section>
 
@@ -63,9 +72,11 @@ export default function Home() {
           <h2>{t.flow_title}</h2>
           <div>
             <p>{t.flow_text}</p>
-            <ol className="statusline" aria-label={t.flow_title}>
-              {flow.map((s) => <li key={s}>{t.statuses[s][0]}</li>)}
-            </ol>
+            <Reveal>
+              <ol className="statusline track" aria-label={t.flow_title}>
+                {flow.map((s, i) => <li key={s} style={{ ['--i' as string]: i }}><span>{t.statuses[s][0]}</span></li>)}
+              </ol>
+            </Reveal>
           </div>
         </div>
       </section>
@@ -74,9 +85,11 @@ export default function Home() {
         <div className="wrap split">
           <h2>{t.faq_title}</h2>
           <div>
-            {t.faq.map(([q, a]) => (
-              <details key={q}><summary>{q}</summary><p>{a}</p></details>
-            ))}
+            <Reveal>
+              {t.faq.map(([q, a]) => (
+                <details key={q}><summary>{q}</summary><p>{a}</p></details>
+              ))}
+            </Reveal>
           </div>
         </div>
       </section>

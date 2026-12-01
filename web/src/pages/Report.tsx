@@ -313,8 +313,8 @@ function DoneScreen({ done, onFinish }: { done: Done; onFinish: () => void }) {
   const { t } = useI18n();
   const [saved, setSaved] = useState(false);
   const [copied, setCopied] = useState(false);
-  const code = useDecode(done.code, { duration: 900, delay: 500 });
-  const phrase = useDecode(done.phrase, { duration: 1100, delay: 1100 });
+  const code = useDecode(done.code, { duration: 900, delay: 2000 });
+  const phrase = useDecode(done.phrase, { duration: 1100, delay: 2500 });
   const text = `NAMYS\n${t.done_code}: ${done.code}\n${t.done_phrase}: ${done.phrase}\n`;
   const download = () => {
     const url = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));
@@ -327,14 +327,17 @@ function DoneScreen({ done, onFinish }: { done: Done; onFinish: () => void }) {
   return (
     <div className="form-page">
       <div className="wrap form-wrap">
-        <div className="done-head">
-          <div>
-            <h1>{t.done_title}</h1>
-            <p className="intro">{t.done_text}</p>
-          </div>
-          <div className="stamp-wrap"><Stamp text={t.stamp} /></div>
-        </div>
-        <div className="key reveal">
+        <h1>{t.done_title}</h1>
+        <p className="intro">{t.done_text}</p>
+        <div className="flip" aria-live="polite">
+          <div className="flip-inner">
+            <div className="flip-face envelope" aria-hidden="true">
+              <span className="env-flap" />
+              <span className="env-pocket" />
+              <div className="env-stamp"><Stamp text={t.stamp} size={132} /></div>
+            </div>
+            <div className="flip-face back">
+        <div className="key">
           <div className="k-label">{t.done_code}</div>
           <div className="k-code" aria-label={done.code}>{code}</div>
           <div className="k-label">{t.done_phrase}</div>
@@ -344,6 +347,9 @@ function DoneScreen({ done, onFinish }: { done: Done; onFinish: () => void }) {
               {copied ? t.copied : t.copy}
             </button>
             <button className="btn small ghost" onClick={download}>{t.download}</button>
+          </div>
+        </div>
+            </div>
           </div>
         </div>
         {done.filesTotal > 0 && <p>{t.done_files(done.filesOk, done.filesTotal)}</p>}

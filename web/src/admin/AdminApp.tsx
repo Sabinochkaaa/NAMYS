@@ -4,6 +4,7 @@ import { api as rawApi } from '../lib/api';
 import { decryptFile, openJson, openText, rewrapOrgKey, sealText, unlockOrgKey, type OrgKeyRow } from '../lib/crypto';
 import { Toasts, toast, Skeleton } from './toast';
 import { Seal } from '../components/Seal';
+import { findClusters, type Cluster } from './subjects';
 import { useI18n } from '../i18n';
 import { KeySetup, Login, Setup, Totp, Unlock, Invite, type Me } from './AdminAuth';
 import { keystore, wipeKeys, LABELS } from './keystore';
@@ -87,6 +88,7 @@ function Panel({ me, onLogout }: { me: Me; onLogout: () => void }) {
         <p className="logo"><Seal size={28} /><b>NAMYS</b></p>
         <nav>
           <NavLink to="/admin" end>Обращения</NavLink>
+          <NavLink to="/admin/subjects">Повторяющиеся фигуранты</NavLink>
           <NavLink to="/admin/stats">Статистика</NavLink>
           {isAdmin && <NavLink to="/admin/staff">Сотрудники</NavLink>}
           {isAdmin && <NavLink to="/admin/templates">Шаблоны ответов</NavLink>}
@@ -104,6 +106,7 @@ function Panel({ me, onLogout }: { me: Me; onLogout: () => void }) {
           <Route index element={<ReportsList me={me} />} />
           <Route path="reports/:id" element={<ReportCard me={me} />} />
           <Route path="reports/:id/print" element={<PrintView />} />
+          <Route path="subjects" element={<Subjects />} />
           <Route path="stats" element={<AdminStats />} />
           <Route path="staff" element={<Staff me={me} />} />
           <Route path="templates" element={<Templates />} />
@@ -754,6 +757,70 @@ function Keys({ me }: { me: Me }) {
           </form>
         </section>
       )}
+    </>
+  );
+}
+
+// ---------- повторяющиеся фигуранты ----------
+function Subjects() {
+  const { t } = useI18n();
+  const [clusters, setClusters] = useState<Cluster[] | null>(null);
+  const [kind, setKind] = useState<'all' | 'person' | 'org'>('all');
+  useEffect(() => {
+    api('/api/admin/reports').then((r: { reports: ListRow[] }) => {
+      setClusters(findClusters(r.reports.map((x) => {
+        const b = body(x.id, x.body_ct);
+        return { id: x.id, code: x.code, region: x.region, category: x.category, status: x.status, created_at: x.created_at, persons: b.persons, org: b.org };
+      })));
+    });
+  }, []);
+  const shown = (clusters ?? []).filter((c) => kind === 'all' || c.kind === kind);
+  return (
+    <>
+      <div className="adm-head">
+        <h1>Повторяющиеся фигуранты</h1>
+        {clusters && <span className="muted">{shown.length} совпадений</span>}
+      </div>
+      <p className="muted" style={{ maxWidth: '72ch', marginBottom: 20 }}>
+        Лица и организации, которые упоминаются в нескольких обращениях. Сопоставление идёт в этом браузере по расшифрованным текстам и не сохраняется.
+        Совпадение — повод проверить внимательнее, а не доказательство: перед передачей в орган сверьте обращения вручную.
+      </p>
+      <div className="filters">
+        {(['all', 'person', 'org'] as const).map((k) => (
+          <button key={k} className={`chip-btn ${kind === k ? 'on' : ''}`} aria-pressed={kind === k} onClick={() => setKind(k)}>
+            {{ all: 'Все', person: 'Лица', org: 'Организации' }[k]}
+          </button>
+        ))}
+      </div>
+      {!clusters && <Skeleton />}
+      {clusters && !shown.length && <p className="muted" style={{ padding: '24px 0' }}>Пока нет лиц или организаций, которые встречаются больше чем в одном обращении.</p>}
+      <div className="clusters">
+        {shown.map((c, i) => {
+          const regions = [...new Set(c.reports.map((r) => t.regions[r.region]))];
+          return (
+            <section key={i} className="block cluster">
+              <div className="cluster-head">
+                <span className="cluster-n">{c.reports.length}</span>
+                <div>
+                  <h2>{c.label}</h2>
+                  <p className="small muted">{c.kind === 'person' ? 'Лицо' : 'Организация'}, {regions.join(', ')}</p>
+                  {c.variants.length > 1 && <p className="small muted">Также упоминается как: {c.variants.filter((v) => v !== c.label).join('; ')}</p>}
+                </div>
+              </div>
+              <ul className="plain cluster-list">
+                {c.reports.map((r) => (
+                  <li key={r.id}>
+                    <Link to={`/admin/reports/${r.id}`} className="code">{r.code}</Link>
+                    <span>{t.categories[r.category][0]}</span>
+                    <span className={`st st-${r.status}`}>{t.statuses[r.status][0]}</span>
+                    <span className="muted small">{fmt(r.created_at)}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          );
+        })}
+      </div>
     </>
   );
 }
