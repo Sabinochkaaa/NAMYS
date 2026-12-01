@@ -7,6 +7,11 @@ function int(name: string, def: number): number {
   return Number.isFinite(n) ? n : def;
 }
 
+if (env.NODE_ENV === 'production' && !env.DATABASE_URL) {
+  console.error('[namys] DATABASE_URL не задана. Добавьте строку подключения Supabase (Session pooler) в переменные Railway.');
+  process.exit(1);
+}
+
 export const config = {
   port: int('PORT', 8080),
   host: env.HOST ?? '0.0.0.0',
