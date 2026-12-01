@@ -26,6 +26,11 @@ export default function Relief() {
   const [sound, setSound] = useState(true);
   const [fx, setFx] = useState(true);
   const [quality, setQuality] = useState<'auto' | 'high' | 'low'>('auto');
+  const [facePreview, setFacePreview] = useState('');
+  const [faceScale, setFaceScale] = useState(1);
+  const [faceX, setFaceX] = useState(0);
+  const [faceY, setFaceY] = useState(0);
+  useEffect(() => () => { if (facePreview) URL.revokeObjectURL(facePreview); }, [facePreview]);
 
   useEffect(() => {
     const probe = document.createElement('canvas');
@@ -114,7 +119,7 @@ export default function Relief() {
             )}
           </div>
 
-          {tab === 'creator' && <Creator value={char} onApply={applyChar} onFace={(f) => engine.current?.setFace(f)} onFaceTransform={(s, x, y) => engine.current?.setFaceTransform(s, x, y)} onClearFace={() => engine.current?.clearFace()} />}
+          {tab === 'creator' && <Creator value={char} onApply={applyChar} onFace={(f) => engine.current?.setFace(f)} onFaceTransform={(s, x, y) => engine.current?.setFaceTransform(s, x, y)} onClearFace={() => engine.current?.clearFace()} facePreview={facePreview} setFacePreview={setFacePreview} faceScale={faceScale} setFaceScale={setFaceScale} faceX={faceX} setFaceX={setFaceX} faceY={faceY} setFaceY={setFaceY} />}
           {tab === 'lab' && <Lab engine={engine.current} />}
           {tab === 'explosion' && <ExplosionSide engine={engine.current} />}
           {tab === 'relax' && (
@@ -201,7 +206,7 @@ function SceneSide({ engine, char, onApply }: { engine: ReliefEngine | null; cha
   );
 }
 
-function Creator({ value, onApply, onFace, onFaceTransform, onClearFace }: { value: CharacterParams; onApply: (p: CharacterParams) => void; onFace: (f: File) => void; onFaceTransform: (scale: number, x: number, y: number) => void; onClearFace: () => void }) {
+function Creator({ value, onApply, onFace, onFaceTransform, onClearFace, facePreview, setFacePreview, faceScale, setFaceScale, faceX, setFaceX, faceY, setFaceY }: { value: CharacterParams; onApply: (p: CharacterParams) => void; onFace: (f: File) => void; onFaceTransform: (scale: number, x: number, y: number) => void; onClearFace: () => void; facePreview: string; setFacePreview: (v: string) => void; faceScale: number; setFaceScale: (v: number) => void; faceX: number; setFaceX: (v: number) => void; faceY: number; setFaceY: (v: number) => void }) {
   const { t } = useI18n();
   const C = t.relief.cr;
   const [p, setP] = useState(value);
@@ -210,11 +215,6 @@ function Creator({ value, onApply, onFace, onFaceTransform, onClearFace }: { val
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [img, setImg] = useState('');
-  const [face, setFace] = useState('');
-  const [faceScale, setFaceScale] = useState(1);
-  const [faceX, setFaceX] = useState(0);
-  const [faceY, setFaceY] = useState(0);
-  useEffect(() => () => { if (face) URL.revokeObjectURL(face); }, [face]);
   const [err, setErr] = useState('');
   useEffect(() => { fetch('/api/v1/relief/ai', { cache: 'no-store' }).then((r) => r.json()).then(setAi).catch(() => setAi({ enabled: false })); }, []);
   const set = <K extends keyof CharacterParams>(k: K, v: CharacterParams[K]) => setP((x) => ({ ...x, [k]: v }));
@@ -265,8 +265,8 @@ function Creator({ value, onApply, onFace, onFaceTransform, onClearFace }: { val
       <fieldset className="swatches"><legend>{C.colors}</legend>
         {colorField('skin')}{colorField('hairColor')}{colorField('outfit')}{colorField('accent')}{colorField('pants')}{colorField('shoes')}
       </fieldset>
-      <label className="field face-upload"><span className="lbl">{C.facePhoto}</span><input type="file" accept="image/*" onChange={(e) => { const f = e.target.files?.[0]; if (!f) return; if (f.size > 8 * 1024 * 1024) { setErr(C.faceTooLarge); return; } const url = URL.createObjectURL(f); setFace((old) => { if (old) URL.revokeObjectURL(old); return url; }); setFaceScale(1); setFaceX(0); setFaceY(0); onFaceTransform(1, 0, 0); onFace(f); }} /></label>
-      {face && <><div className="face-preview"><img src={face} alt={C.facePhoto} /><button type="button" className="btn ghost small" onClick={() => { URL.revokeObjectURL(face); setFace(''); setFaceScale(1); setFaceX(0); setFaceY(0); onClearFace(); }}>{C.removeFace}</button></div><label className="slider"><span>{C.faceZoom}: ×{faceScale.toFixed(2)}</span><input type="range" min="1" max="2.5" step="0.05" value={faceScale} onChange={(e) => { const v = +e.target.value; setFaceScale(v); onFaceTransform(v, faceX, faceY); }} /></label><label className="slider"><span>{C.faceHorizontal}: {faceX.toFixed(1)}</span><input type="range" min="-1" max="1" step="0.05" value={faceX} onChange={(e) => { const v = +e.target.value; setFaceX(v); onFaceTransform(faceScale, v, faceY); }} /></label><label className="slider"><span>{C.faceVertical}: {faceY.toFixed(1)}</span><input type="range" min="-1" max="1" step="0.05" value={faceY} onChange={(e) => { const v = +e.target.value; setFaceY(v); onFaceTransform(faceScale, faceX, v); }} /></label></>}
+      <label className="field face-upload"><span className="lbl">{C.facePhoto}</span><input type="file" accept="image/*" onChange={(e) => { const f = e.target.files?.[0]; if (!f) return; if (f.size > 8 * 1024 * 1024) { setErr(C.faceTooLarge); return; } const url = URL.createObjectURL(f); setFacePreview(url); setFaceScale(1); setFaceX(0); setFaceY(0); onFaceTransform(1, 0, 0); onFace(f); }} /></label>
+      {facePreview && <><div className="face-preview"><img src={facePreview} alt={C.facePhoto} /><button type="button" className="btn ghost small" onClick={() => { setFacePreview(''); setFaceScale(1); setFaceX(0); setFaceY(0); onClearFace(); }}>{C.removeFace}</button></div><label className="slider"><span>{C.faceZoom}: ×{faceScale.toFixed(2)}</span><input type="range" min="1" max="2.5" step="0.05" value={faceScale} onChange={(e) => { const v = +e.target.value; setFaceScale(v); onFaceTransform(v, faceX, faceY); }} /></label><label className="slider"><span>{C.faceHorizontal}: {faceX.toFixed(1)}</span><input type="range" min="-1" max="1" step="0.05" value={faceX} onChange={(e) => { const v = +e.target.value; setFaceX(v); onFaceTransform(faceScale, v, faceY); }} /></label><label className="slider"><span>{C.faceVertical}: {faceY.toFixed(1)}</span><input type="range" min="-1" max="1" step="0.05" value={faceY} onChange={(e) => { const v = +e.target.value; setFaceY(v); onFaceTransform(faceScale, faceX, v); }} /></label></>}
       <p className="hint">{C.facePrivacy}</p>
       <button type="button" className="btn primary" onClick={() => onApply(p)}>{C.apply}</button>
 
