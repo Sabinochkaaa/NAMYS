@@ -6,6 +6,7 @@ import { A11yProvider } from './lib/a11y';
 import { Layout } from './components/Layout';
 import Home from './pages/Home';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import GamePage from './pages/GamePage';
 
 const Report = lazy(() => import('./pages/Report'));
 const Status = lazy(() => import('./pages/Status'));
@@ -37,6 +38,7 @@ export default function App() {
           <BrowserRouter>
             <Suspense fallback={<Loading />}>
               <Routes>
+                <Route path="/game" element={<GamePage />} />
                 <Route element={<Layout />}>
                   <Route index element={<Home />} />
                   <Route path="report" element={<Report />} />
