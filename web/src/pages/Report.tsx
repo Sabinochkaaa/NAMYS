@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { SimpleSteps } from '../components/A11yPanel';
 import { speak, speechSupported, spellOut } from '../lib/a11y';
 import { Link, useNavigate } from 'react-router-dom';
 import { useI18n } from '../i18n';
@@ -201,7 +200,6 @@ export default function Report() {
             <button type="button" className="btn ghost small" onClick={() => openExternal(location.origin + '/report')}>{t.form.intro.tgOpen}</button>
           </div>
         )}
-        <SimpleSteps compact />
         <div className="panel">
           <ul style={{ margin: 0, paddingLeft: 20, display: 'grid', gap: 10 }}>{t.form.intro.points.map((p) => <li key={p}>{p}</li>)}</ul>
           <div className="form-actions">
