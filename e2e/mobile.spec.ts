@@ -8,5 +8,5 @@ test('360 px: нет горизонтальной прокрутки, нижня
   }
   await page.goto('/');
   await expect(page.getByRole('navigation', { name: 'Меню' }).last().getByRole('link', { name: 'Подать обращение' })).toBeVisible();
-  await expect(page.locator('.themis-stage')).toBeVisible();
+  await expect(page.locator('.vitrine-glass')).toBeVisible();
 });

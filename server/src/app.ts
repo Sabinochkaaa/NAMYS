@@ -80,7 +80,10 @@ export async function buildApp({ telegram = true, logger = true, logStream }: { 
     reply.header('referrer-policy', 'no-referrer');
     reply.header('x-content-type-options', 'nosniff');
     reply.header('cross-origin-opener-policy', 'same-origin');
-    reply.header('permissions-policy', 'geolocation=(), camera=(), microphone=(), interest-cohort=(), browsing-topics=()');
+    reply.header('permissions-policy', 'geolocation=(), camera=(), microphone=(), display-capture=(), usb=(), bluetooth=(), serial=(), hid=(), payment=(), idle-detection=(), clipboard-read=(), interest-cohort=(), browsing-topics=(), attribution-reporting=(), private-state-token-issuance=(), join-ad-interest-group=(), run-ad-auction=()');
+    // ресурсы сайта нельзя встроить с чужого сайта (утечка факта посещения через кэш/тайминг), DNS-предзагрузка выключена
+    reply.header('cross-origin-resource-policy', 'same-origin');
+    reply.header('x-dns-prefetch-control', 'off');
     if (isAdmin) reply.header('x-frame-options', 'DENY');
     // чувствительные ответы не кэшируются нигде (ТЗ v2.0, п. 7.4)
     if (req.url.startsWith('/api/')) reply.header('cache-control', 'no-store');

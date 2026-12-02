@@ -26,10 +26,9 @@ export function initTelegram() {
   try { history.replaceState(null, '', location.pathname + location.search); } catch { /* noop */ }
   postEvent('web_app_ready');
   postEvent('web_app_expand');
-  try {
-    const theme = JSON.parse(hash.get('tgWebAppThemeParams') ?? '{}');
-    if (theme.bg_color && /^#0|^#1|^#2/.test(theme.bg_color)) document.documentElement.setAttribute('data-theme', 'dark');
-  } catch { /* noop */ }
+  // тему Telegram не применяем: сайт всегда светлый (дизайн v3)
+  postEvent('web_app_set_header_color', { color: '#F3F4F1' });
+  postEvent('web_app_set_background_color', { color: '#F3F4F1' });
   document.documentElement.classList.add('in-telegram');
 }
 

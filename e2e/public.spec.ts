@@ -42,32 +42,35 @@ test('быстрый выход уводит на нейтральный сай�
   await expect(page).toHaveURL(/google\.com/);
 });
 
-test('reduced motion: вместо видео по прокрутке статичный кадр Фемиды', async ({ browser, baseURL }) => {
+test('reduced motion: вместо видео неподвижный кадр Фемиды', async ({ browser, baseURL }) => {
   const ctx = await browser.newContext({ reducedMotion: 'reduce', baseURL });
   const page = await ctx.newPage();
   await page.goto('/');
-  await expect(page.locator('.themis.still .themis-stage img')).toBeVisible();
-  expect(await page.locator('.themis video').count()).toBe(0);
+  await expect(page.locator('.hero.still .vitrine-glass img')).toBeVisible();
+  expect(await page.locator('.vitrine video').count()).toBe(0);
   await ctx.close();
 });
 
-test('Фемида: прокрутка управляет кадрами видео, видео с нашего сервера', async ({ page }) => {
+test('Фемида: видео играет само, без прокрутки, и грузится с нашего сервера', async ({ page }) => {
   const media: string[] = [];
   page.on('request', (r) => { if (/\.mp4/.test(r.url())) media.push(new URL(r.url()).host); });
   await page.goto('/');
-  const v = page.locator('.themis video');
+  const v = page.locator('.vitrine video');
   await expect(v).toHaveCount(1);
-  await page.waitForFunction(() => (document.querySelector('.themis video') as HTMLVideoElement).readyState >= 1);
-  const t0 = await v.evaluate((x: HTMLVideoElement) => x.currentTime);
-  await page.evaluate(() => { const pin = document.querySelector('.themis-pin') as HTMLElement; scrollTo(0, pin.offsetTop + pin.offsetHeight * 0.5); });
-  await page.waitForTimeout(1500);
-  const t1 = await v.evaluate((x: HTMLVideoElement) => x.currentTime);
-  expect(t1).toBeGreaterThan(t0 + 3);
-  expect(await v.evaluate((x: HTMLVideoElement) => x.paused)).toBe(true); // кадры двигает только прокрутка
+  await page.waitForFunction(() => (document.querySelector('.vitrine video') as HTMLVideoElement).currentTime > 1, null, { timeout: 15000 });
+  expect(await page.evaluate(() => scrollY)).toBe(0);
   expect(new Set(media)).toEqual(new Set([new URL(page.url()).host]));
 });
 
-for (const path of ['/', '/report', '/status', '/stats', '/limits', '/privacy', '/rules', '/help']) {
+test('«О проекте»: регистрация отчёта в НЦГНТЭ и честная оговорка', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('navigation', { name: 'Меню' }).first().getByRole('link', { name: 'О проекте' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'О проекте' })).toBeVisible();
+  await expect(page.getByText('114011/Инициативный-OT-24').first()).toBeVisible();
+  await expect(page.getByText(/не государственный орган/).first()).toBeVisible();
+});
+
+for (const path of ['/', '/report', '/status', '/stats', '/about', '/limits', '/privacy', '/rules', '/help']) {
   test(`доступность WCAG 2.2 AA: ${path}`, async ({ page }) => {
     await page.goto(path);
     await page.waitForTimeout(800);

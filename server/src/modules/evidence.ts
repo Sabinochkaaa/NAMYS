@@ -55,8 +55,10 @@ export async function acceptFile(req: FastifyRequest, reportId: string, messageI
     return { status: 415, error: 'metadata_not_removed' };
   }
   const shaClean = sha256hex(clean.data);
-  // имя файла пользователя шифруется и не попадает в логи; на сервере объект хранится под случайным UUID
-  const enc = encryptForOrg(clean.data, orgPk, (part.filename || 'file').slice(0, 200));
+  // Исходное имя файла часто выдаёт автора (ФИО, дата, модель телефона) — не сохраняем его вовсе.
+  // Сотрудник видит нейтральное «материал-<8 символов хеша>.<расширение>»; объект хранится под случайным UUID.
+  const ext = (clean.mime.split('/')[1] ?? 'bin').replace(/[^a-z0-9]/gi, '').replace('jpeg', 'jpg').replace(/^plain$/, 'txt').slice(0, 8) || 'bin';
+  const enc = encryptForOrg(clean.data, orgPk, `материал-${shaClean.slice(0, 8)}.${ext}`);
   clean.data.fill(0);
   const id = await tx(async (c) => {
     const f = await c.query<{ id: string }>(

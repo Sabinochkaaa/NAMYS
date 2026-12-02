@@ -262,32 +262,32 @@ export default function Report() {
             </div>
             <div className="field">
               <label htmlFor="f-org">{t.form.s2.org}</label>
-              <input type="text" {...fieldProps('org')} value={d.org} maxLength={200} onChange={(e) => set('org', e.target.value)} autoComplete="off" />
+              <input type="text" spellCheck={false} {...fieldProps('org')} value={d.org} maxLength={200} onChange={(e) => set('org', e.target.value)} autoComplete="off" />
               <p className="hint" id="h-org">{t.form.s2.orgHint}</p>
             </div>
             <div className="row2">
               <div className="field">
                 <label htmlFor="f-city">{t.form.s2.city}</label>
-                <input type="text" {...fieldProps('city')} value={d.city} maxLength={100} onChange={(e) => set('city', e.target.value)} autoComplete="off" />
+                <input type="text" spellCheck={false} {...fieldProps('city')} value={d.city} maxLength={100} onChange={(e) => set('city', e.target.value)} autoComplete="off" />
                 <p className="hint" id="h-city">{t.form.s2.cityHint}</p>
               </div>
               <div className="field">
                 <label htmlFor="f-period">{t.form.s2.period}</label>
-                <input type="text" {...fieldProps('period')} value={d.period} maxLength={40} onChange={(e) => set('period', e.target.value)} autoComplete="off" />
+                <input type="text" spellCheck={false} {...fieldProps('period')} value={d.period} maxLength={40} onChange={(e) => set('period', e.target.value)} autoComplete="off" />
                 <p className="hint" id="h-period">{t.form.s2.periodHint}</p>
               </div>
             </div>
             <div className="field">
               <label htmlFor="f-description">{t.form.s2.desc}</label>
               <p className="hint" id="h-description">{t.form.s2.descHint}</p>
-              <textarea {...fieldProps('description')} value={d.description} maxLength={5000} onChange={(e) => set('description', e.target.value)} required />
+              <textarea spellCheck={false} autoCorrect="off" {...fieldProps('description')} value={d.description} maxLength={5000} onChange={(e) => set('description', e.target.value)} required />
               <span className="counter" aria-live="polite">{t.form.s2.count(d.description.trim().length)}</span>
               <Err k="description" />
             </div>
             <div className="field">
               <label htmlFor="f-persons">{t.form.s2.persons}</label>
               <p className="hint" id="h-persons">{t.form.s2.personsHint}</p>
-              <textarea {...fieldProps('persons')} value={d.persons} maxLength={2000} style={{ minHeight: 90 }} onChange={(e) => set('persons', e.target.value)} />
+              <textarea spellCheck={false} autoCorrect="off" {...fieldProps('persons')} value={d.persons} maxLength={2000} style={{ minHeight: 90 }} onChange={(e) => set('persons', e.target.value)} />
             </div>
           </>
         )}
@@ -316,7 +316,7 @@ export default function Report() {
             <div className="field" style={{ marginTop: 24 }}>
               <label htmlFor="f-links">{t.form.s3.links}</label>
               <p className="hint" id="h-links">{t.form.s3.linksHint}</p>
-              <textarea {...fieldProps('links')} value={d.links} style={{ minHeight: 90 }} onChange={(e) => set('links', e.target.value)} placeholder="https://" />
+              <textarea spellCheck={false} autoCorrect="off" {...fieldProps('links')} value={d.links} style={{ minHeight: 90 }} onChange={(e) => set('links', e.target.value)} placeholder="https://" />
               <Err k="links" />
             </div>
           </>
@@ -346,13 +346,13 @@ export default function Report() {
               <div className="row2">
                 <div className="field">
                   <label htmlFor="f-contactName">{t.form.s4.contactName}</label>
-                  <input type="text" {...fieldProps('contactName')} value={d.contactName} maxLength={120} onChange={(e) => set('contactName', e.target.value)} autoComplete="off" />
+                  <input type="text" spellCheck={false} {...fieldProps('contactName')} value={d.contactName} maxLength={120} onChange={(e) => set('contactName', e.target.value)} autoComplete="off" />
                   <span id="h-contactName" hidden />
                   <Err k="contactName" />
                 </div>
                 <div className="field">
                   <label htmlFor="f-contact">{t.form.s4.contact}</label>
-                  <input type="text" {...fieldProps('contact')} value={d.contact} maxLength={200} onChange={(e) => set('contact', e.target.value)} autoComplete="off" />
+                  <input type="text" spellCheck={false} {...fieldProps('contact')} value={d.contact} maxLength={200} onChange={(e) => set('contact', e.target.value)} autoComplete="off" />
                   <span id="h-contact" hidden />
                   <Err k="contact" />
                 </div>

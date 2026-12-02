@@ -11,15 +11,15 @@ export function Header() {
   return (
     <header className="header">
       <div className="wrap">
-        <Link to="/" className="logo">
+        <Link to="/" className="logo" aria-label="NAMYS">
           <Logo />
-          <span className="line">{t.brandLine}</span>
         </Link>
         <nav className="nav" aria-label={t.nav.menu}>
           <NavLink to="/report" className="nav-link">{t.nav.report}</NavLink>
           <NavLink to="/status" className="nav-link">{t.nav.status}</NavLink>
+          <NavLink to="/limits" className="nav-link">{t.nav.privacy}</NavLink>
           <NavLink to="/stats" className="nav-link">{t.nav.stats}</NavLink>
-          <NavLink to="/limits" className="nav-link nav-extra">{t.nav.privacy}</NavLink>
+          <NavLink to="/about" className="nav-link nav-extra">{t.nav.about}</NavLink>
         </nav>
         <div className="langs" role="group" aria-label={t.langSwitch}>
           {LANGS.map((l) => (
@@ -53,14 +53,27 @@ export function Footer() {
   const cfg = useConfig();
   return (
     <footer className="footer">
-      <div className="wrap">
-        <div className="links">
+      <div className="wrap footer-grid">
+        <div className="footer-brand">
+          <Logo />
+          <p>{t.brandLine}</p>
+          <Link to="/about" className="footer-reg">{t.themis.registered}<br /><b>{t.themis.irn}</b></Link>
+        </div>
+        <nav className="footer-col" aria-label={t.nav.menu}>
+          <Link to="/report">{t.nav.report}</Link>
+          <Link to="/status">{t.nav.status}</Link>
+          <Link to="/stats">{t.nav.stats}</Link>
+          <Link to="/about">{t.footer.about}</Link>
+        </nav>
+        <nav className="footer-col" aria-label={t.footer.privacy}>
+          <Link to="/limits">{t.footer.limits}</Link>
           <Link to="/privacy">{t.footer.privacy}</Link>
           <Link to="/rules">{t.footer.rules}</Link>
-          <Link to="/limits">{t.footer.limits}</Link>
           <Link to="/help">{t.footer.help}</Link>
           {!isTelegram() && <a href="/admin">{t.footer.staff}</a>}
-        </div>
+        </nav>
+      </div>
+      <div className="wrap footer-legal">
         <p>{t.footer.legal}</p>
         {cfg && cfg.env !== 'production' && <p>{t.footer.version(cfg.env)}</p>}
       </div>
@@ -80,7 +93,7 @@ export function Layout() {
       <a href="#main" className="skip">{t.skip}</a>
       {testMode && <div className="test-banner" role="note"><div className="wrap">{t.testBanner}</div></div>}
       <Header />
-      <main id="main" tabIndex={-1} key={pathname} className="page-enter"><Outlet /></main>
+      <main id="main" tabIndex={-1} key={pathname} className="page-enter site"><Outlet /></main>
       <Footer />
       <MobileBar />
     </>

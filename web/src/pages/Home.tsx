@@ -1,21 +1,13 @@
 import { Link } from 'react-router-dom';
 import { useI18n } from '../i18n';
-import { ThemisScroll } from '../components/ThemisScroll';
+import { ThemisHero } from '../components/ThemisHero';
 import { OfficialStats } from '../components/OfficialStats';
 
 export default function Home() {
   const { t } = useI18n();
   return (
     <>
-      <ThemisScroll>
-        <h1 id="hero-title">{t.hero.title}</h1>
-        <p className="lead">{t.hero.lead}</p>
-        <div className="ctas">
-          <Link to="/report" className="btn primary">{t.hero.cta}</Link>
-          <Link to="/status" className="btn secondary">{t.hero.status}</Link>
-        </div>
-        <p className="note">{t.hero.note}</p>
-      </ThemisScroll>
+      <ThemisHero />
 
       <section className="section" id="how" aria-labelledby="how-title">
         <div className="wrap">
@@ -39,6 +31,16 @@ export default function Home() {
       </section>
 
       <OfficialStats />
+
+      <section className="section about-band" aria-labelledby="about-title">
+        <div className="wrap about-band-in">
+          <h2 id="about-title">{t.nav.about}</h2>
+          <div>
+            <p className="about-band-reg">{t.themis.registered}<br /><b>{t.themis.irn}</b></p>
+            <Link to="/about" className="btn secondary">{t.nav.about}</Link>
+          </div>
+        </div>
+      </section>
 
       <section className="section" aria-labelledby="trust-title">
         <div className="wrap">

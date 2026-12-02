@@ -93,8 +93,7 @@ export function KzMap3D({ values, label, format, idle = false, height = 460, sel
       const ink = new T3.Color('#211747');
       const paper = new T3.Color(cssVar('--surface', '#ffffff'));
       const gold = new T3.Color('#B88746');
-      const dark = document.documentElement.getAttribute('data-theme') === 'dark'
-        || (!document.documentElement.getAttribute('data-theme') && matchMedia('(prefers-color-scheme: dark)').matches);
+      const dark = false; // сайт всегда в светлой теме (дизайн v3)
       // шкала: светлая бумага → фиолетовый → индиго бренда
       const civic = tone === 'civic';
       const low = new T3.Color(civic ? (dark ? '#2A2649' : '#E9E7DD') : dark ? '#3a3566' : '#ebe9f6');

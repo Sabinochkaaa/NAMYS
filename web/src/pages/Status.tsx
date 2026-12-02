@@ -216,7 +216,7 @@ function Chat({ me, session, reload, onError, fmt }: { me: Me; session: { token:
         <form onSubmit={(e) => { e.preventDefault(); send(); }}>
           <div className="field">
             <label htmlFor="msg">{t.status.write}</label>
-            <textarea id="msg" value={text} maxLength={5000} onChange={(e) => setText(e.target.value)} style={{ minHeight: 110 }} />
+            <textarea spellCheck={false} autoCorrect="off" id="msg" value={text} maxLength={5000} onChange={(e) => setText(e.target.value)} style={{ minHeight: 110 }} />
           </div>
           <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' }}>
             <label className="btn ghost small" style={{ cursor: 'pointer' }}>
