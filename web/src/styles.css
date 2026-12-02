@@ -164,8 +164,10 @@ p { margin: 0 0 1em; }
 .stage.still .stage-title span, .stage.still .stage-sub, .stage.still .ctas { animation: none; }
 
 @media (max-width: 1000px) {
-  .stage-figure { left: 66%; height: 90%; }
-  .stage-copy { max-width: 50vw; }
+  .stage-figure { left: 72%; height: 86%; }
+  .stage-copy { max-width: 46vw; }
+  .stage-copy .ctas { flex-direction: column; align-items: flex-start; }
+  .stage-reg { display: none; }
 }
 @media (max-width: 700px) {
   .stage { height: calc(100svh - var(--hh, 108px)); min-height: 600px; max-height: none; }
