@@ -857,6 +857,35 @@ export class ReliefEngine {
     this.camera.updateProjectionMatrix();
   }
 
+  /** FACE ARENA: physical waves of soft impact projectiles; face photo remains local. */
+  arenaStrike(multiplier = 1) {
+    const power = THREE.MathUtils.clamp(multiplier, 0.7, 1.5);
+    this.knock(2.2);
+    this.slowUntil = performance.now() + 850;
+    this.setExpression('surprised', 1200);
+    const target = this.bodies.torso;
+    const center = new THREE.Vector3(target.position.x, target.position.y + 0.15, target.position.z);
+    const count = power > 1.2 ? 8 : 4;
+    for (let i = 0; i < count; i++) {
+      const side = i % 2 === 0 ? -1 : 1;
+      const p = new THREE.Vector3(side * 2.7, 0.65 + Math.random() * 2.1, 0.25 + Math.random() * 0.3);
+      const item = this.addItem('ball', p);
+      const direction = new CANNON.Vec3(center.x - p.x, center.y - p.y, center.z - p.z);
+      direction.normalize();
+      const speed = (10 + Math.random() * 3) * power;
+      item.body.velocity.set(direction.x * speed, direction.y * speed, direction.z * speed);
+      item.body.angularVelocity.set(Math.random() * 8, Math.random() * 8, Math.random() * 8);
+    }
+    for (const body of Object.values(this.bodies)) {
+      const dx = body.position.x - target.position.x;
+      const dy = body.position.y - target.position.y;
+      const sign = dx === 0 ? (Math.random() > 0.5 ? 1 : -1) : Math.sign(dx);
+      body.applyImpulse(new CANNON.Vec3(sign * (0.35 + power * 0.35), dy * 0.22, 0.18));
+    }
+    this.burst(center, power > 1.2 ? 90 : 46, ['#B51235', '#E22D50', '#F06B79', '#FFF0E9', '#D9B5A2'], 5.2 * power);
+    this.audio.play('thud', 0.9);
+  }
+
   /** Для тестов и доступности: «бросок» выбранного предмета без указателя */
   throwSelected() {
     this.ray.setFromCamera(new THREE.Vector2((Math.random() - 0.5) * 0.8, 0.2), this.camera);
