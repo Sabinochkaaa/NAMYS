@@ -22,9 +22,9 @@ export default function Home() {
         <div className="wrap">
           <div className="section-head"><h2 id="privacy-title">{t.privacy.title}</h2></div>
           <div className="privacy-grid">
-            <div className="pcol no"><h3>{t.privacy.notCollectTitle}</h3><ul>{t.privacy.notCollect.map((x) => <li key={x}>{x}</li>)}</ul></div>
-            <div className="pcol limit"><h3>{t.privacy.limitsTitle}</h3><ul>{t.privacy.limits.map((x) => <li key={x}>{x}</li>)}</ul></div>
-            <div className="pcol tip"><h3>{t.privacy.tipsTitle}</h3><ul>{t.privacy.tips.map((x) => <li key={x}>{x}</li>)}</ul></div>
+            <div className="pcol no"><h3>{t.privacy.notCollectTitle}</h3><ul>{t.privacy.notCollect.slice(0, 3).map((x) => <li key={x}>{x}</li>)}</ul></div>
+            <div className="pcol limit"><h3>{t.privacy.limitsTitle}</h3><ul>{t.privacy.limits.slice(0, 3).map((x) => <li key={x}>{x}</li>)}</ul></div>
+            <div className="pcol tip"><h3>{t.privacy.tipsTitle}</h3><ul>{t.privacy.tips.slice(0, 3).map((x) => <li key={x}>{x}</li>)}</ul></div>
           </div>
           <p className="privacy-more"><Link to="/limits">{t.privacy.more}</Link></p>
         </div>
@@ -38,15 +38,6 @@ export default function Home() {
           <div>
             <p className="about-band-reg">{t.themis.registered}<br /><b>{t.themis.irn}</b></p>
             <Link to="/about" className="btn secondary">{t.nav.about}</Link>
-          </div>
-        </div>
-      </section>
-
-      <section className="section" aria-labelledby="trust-title">
-        <div className="wrap">
-          <div className="section-head"><h2 id="trust-title">{t.trust.title}</h2></div>
-          <div className="trust">
-            {t.trust.items.map(([h, p]) => <div key={h}><h3>{h}</h3><p>{p}</p></div>)}
           </div>
         </div>
       </section>

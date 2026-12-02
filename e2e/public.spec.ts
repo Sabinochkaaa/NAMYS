@@ -46,8 +46,8 @@ test('reduced motion: вместо видео неподвижный кадр Ф
   const ctx = await browser.newContext({ reducedMotion: 'reduce', baseURL });
   const page = await ctx.newPage();
   await page.goto('/');
-  await expect(page.locator('.hero.still .vitrine-glass img')).toBeVisible();
-  expect(await page.locator('.vitrine video').count()).toBe(0);
+  await expect(page.locator('.stage.still .stage-figure img')).toBeVisible();
+  expect(await page.locator('.stage-figure video').count()).toBe(0);
   await ctx.close();
 });
 
@@ -55,9 +55,9 @@ test('Фемида: видео играет само, без прокрутки,
   const media: string[] = [];
   page.on('request', (r) => { if (/\.mp4/.test(r.url())) media.push(new URL(r.url()).host); });
   await page.goto('/');
-  const v = page.locator('.vitrine video');
+  const v = page.locator('.stage-figure video');
   await expect(v).toHaveCount(1);
-  await page.waitForFunction(() => (document.querySelector('.vitrine video') as HTMLVideoElement).currentTime > 1, null, { timeout: 15000 });
+  await page.waitForFunction(() => (document.querySelector('.stage-figure video') as HTMLVideoElement).currentTime > 1, null, { timeout: 15000 });
   expect(await page.evaluate(() => scrollY)).toBe(0);
   expect(new Set(media)).toEqual(new Set([new URL(page.url()).host]));
 });

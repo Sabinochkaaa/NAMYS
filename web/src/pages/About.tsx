@@ -69,7 +69,7 @@ const TXT = {
 };
 
 export default function About() {
-  const { lang } = useI18n();
+  const { lang, t } = useI18n();
   const T = TXT[lang];
   return (
     <div className="page about">
@@ -106,6 +106,13 @@ export default function About() {
           <div className="ctas">
             <Link to="/report" className="btn primary">{T.cta}</Link>
             <Link to="/limits" className="btn secondary">{T.limits}</Link>
+          </div>
+        </section>
+
+        <section className="about-how" aria-labelledby="trust-title">
+          <h2 id="trust-title">{t.trust.title}</h2>
+          <div className="trust">
+            {t.trust.items.map(([h, p]) => <div key={h}><h3>{h}</h3><p>{p}</p></div>)}
           </div>
         </section>
       </div>
