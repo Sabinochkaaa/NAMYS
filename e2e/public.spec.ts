@@ -42,13 +42,29 @@ test('быстрый выход уводит на нейтральный сай�
   await expect(page).toHaveURL(/google\.com/);
 });
 
-test('reduced motion: вместо 3D статичная иллюстрация, форма работает', async ({ browser, baseURL }) => {
+test('reduced motion: вместо видео по прокрутке статичный кадр Фемиды', async ({ browser, baseURL }) => {
   const ctx = await browser.newContext({ reducedMotion: 'reduce', baseURL });
   const page = await ctx.newPage();
   await page.goto('/');
-  await expect(page.locator('.ribbon-off .ribbon-static')).toBeVisible();
-  expect(await page.locator('.ribbon canvas').count()).toBe(0);
+  await expect(page.locator('.themis.still .themis-stage img')).toBeVisible();
+  expect(await page.locator('.themis video').count()).toBe(0);
   await ctx.close();
+});
+
+test('Фемида: прокрутка управляет кадрами видео, видео с нашего сервера', async ({ page }) => {
+  const media: string[] = [];
+  page.on('request', (r) => { if (/\.mp4/.test(r.url())) media.push(new URL(r.url()).host); });
+  await page.goto('/');
+  const v = page.locator('.themis video');
+  await expect(v).toHaveCount(1);
+  await page.waitForFunction(() => (document.querySelector('.themis video') as HTMLVideoElement).readyState >= 1);
+  const t0 = await v.evaluate((x: HTMLVideoElement) => x.currentTime);
+  await page.evaluate(() => { const pin = document.querySelector('.themis-pin') as HTMLElement; scrollTo(0, pin.offsetTop + pin.offsetHeight * 0.5); });
+  await page.waitForTimeout(1500);
+  const t1 = await v.evaluate((x: HTMLVideoElement) => x.currentTime);
+  expect(t1).toBeGreaterThan(t0 + 3);
+  expect(await v.evaluate((x: HTMLVideoElement) => x.paused)).toBe(true); // кадры двигает только прокрутка
+  expect(new Set(media)).toEqual(new Set([new URL(page.url()).host]));
 });
 
 for (const path of ['/', '/report', '/status', '/stats', '/limits', '/privacy', '/rules', '/help']) {

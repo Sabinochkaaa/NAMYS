@@ -1,26 +1,21 @@
 import { Link } from 'react-router-dom';
 import { useI18n } from '../i18n';
-import { Ribbon3D } from '../components/Ribbon3D';
+import { ThemisScroll } from '../components/ThemisScroll';
 import { OfficialStats } from '../components/OfficialStats';
 
 export default function Home() {
   const { t } = useI18n();
   return (
     <>
-      <section className="hero" aria-labelledby="hero-title">
-        <div className="wrap hero-grid">
-          <div>
-            <h1 id="hero-title">{t.hero.title}</h1>
-            <p className="lead">{t.hero.lead}</p>
-            <div className="ctas">
-              <Link to="/report" className="btn primary">{t.hero.cta}</Link>
-              <Link to="/status" className="btn secondary">{t.hero.status}</Link>
-            </div>
-            <p className="note">{t.hero.note}</p>
-          </div>
-          <Ribbon3D />
+      <ThemisScroll>
+        <h1 id="hero-title">{t.hero.title}</h1>
+        <p className="lead">{t.hero.lead}</p>
+        <div className="ctas">
+          <Link to="/report" className="btn primary">{t.hero.cta}</Link>
+          <Link to="/status" className="btn secondary">{t.hero.status}</Link>
         </div>
-      </section>
+        <p className="note">{t.hero.note}</p>
+      </ThemisScroll>
 
       <section className="section" id="how" aria-labelledby="how-title">
         <div className="wrap">
