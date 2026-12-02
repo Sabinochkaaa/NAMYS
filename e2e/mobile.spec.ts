@@ -1,2 +1,12 @@
-import {test,expect} from '@playwright/test';
-test('360 px: NEON FRONTIER fits the screen and mobile navigation works',async({page})=>{await page.goto('/relief');const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth);expect(overflow).toBeLessThanOrEqual(0);await expect(page.locator('.space-frame canvas')).toBeVisible();await expect(page.locator('.mobile-pad')).toBeVisible();await page.getByRole('button',{name:'Ангар'}).click();await expect(page.getByRole('heading',{name:'Улучшения корабля'})).toBeVisible();await page.getByRole('button',{name:'Задания'}).click();await expect(page.getByRole('heading',{name:'Контракты сектора'})).toBeVisible();});
+import { test, expect } from '@playwright/test';
+
+test('360 px: нет горизонтальной прокрутки, нижняя панель действий, лента-иллюстрация', async ({ page }) => {
+  for (const path of ['/', '/report', '/status', '/stats']) {
+    await page.goto(path);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow, path).toBeLessThanOrEqual(0);
+  }
+  await page.goto('/');
+  await expect(page.getByRole('navigation', { name: 'Меню' }).last().getByRole('link', { name: 'Подать обращение' })).toBeVisible();
+  await expect(page.locator('.hero .ribbon')).toBeVisible();
+});

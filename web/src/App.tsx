@@ -10,7 +10,6 @@ const Report = lazy(() => import('./pages/Report'));
 const Status = lazy(() => import('./pages/Status'));
 const Stats = lazy(() => import('./pages/Stats'));
 const Docs = lazy(() => import('./pages/Docs'));
-const Frontier = lazy(() => import('./game/Frontier'));
 
 function NotFound() {
   const { t } = useI18n();
@@ -40,7 +39,6 @@ export default function App() {
                   <Route path="report" element={<Report />} />
                   <Route path="status" element={<Status />} />
                   <Route path="stats" element={<Stats />} />
-                  <Route path="relief" element={<Frontier />} />
                   <Route path="privacy" element={<Docs kind="privacy" />} />
                   <Route path="rules" element={<Docs kind="rules" />} />
                   <Route path="limits" element={<Docs kind="limits" />} />
