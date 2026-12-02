@@ -64,7 +64,7 @@ test('Фемида: WebGL-проявление без прокрутки, кар
 
 test('«О проекте»: регистрация отчёта в НЦГНТЭ и честная оговорка', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('navigation', { name: 'Меню' }).first().getByRole('link', { name: 'О проекте' }).click();
+  await page.getByRole('contentinfo').getByRole('link', { name: 'О проекте' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'О проекте' })).toBeVisible();
   await expect(page.getByText('114011/Инициативный-OT-24').first()).toBeVisible();
   await expect(page.getByText(/не государственный орган/).first()).toBeVisible();

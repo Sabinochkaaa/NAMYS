@@ -2,12 +2,14 @@ import { Link } from 'react-router-dom';
 import { useI18n } from '../i18n';
 import { ThemisHero } from '../components/ThemisHero';
 import { OfficialStats } from '../components/OfficialStats';
+import { SimpleSteps } from '../components/A11yPanel';
 
 export default function Home() {
   const { t } = useI18n();
   return (
     <>
       <ThemisHero />
+      <div className="wrap"><SimpleSteps /></div>
 
       <section className="section" id="how" aria-labelledby="how-title">
         <div className="wrap">

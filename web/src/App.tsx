@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react';
 import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
 import { I18nProvider, useI18n } from './i18n';
 import { ConfigProvider } from './config';
+import { A11yProvider } from './lib/a11y';
 import { Layout } from './components/Layout';
 import Home from './pages/Home';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -32,6 +33,7 @@ export default function App() {
     <ErrorBoundary>
       <I18nProvider>
         <ConfigProvider>
+          <A11yProvider>
           <BrowserRouter>
             <Suspense fallback={<Loading />}>
               <Routes>
@@ -50,6 +52,7 @@ export default function App() {
               </Routes>
             </Suspense>
           </BrowserRouter>
+          </A11yProvider>
         </ConfigProvider>
       </I18nProvider>
     </ErrorBoundary>

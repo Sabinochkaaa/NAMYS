@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { SimpleSteps } from '../components/A11yPanel';
+import { speak, speechSupported, spellOut } from '../lib/a11y';
 import { Link, useNavigate } from 'react-router-dom';
 import { useI18n } from '../i18n';
 import { freshConfig, useConfig } from '../config';
@@ -199,6 +201,7 @@ export default function Report() {
             <button type="button" className="btn ghost small" onClick={() => openExternal(location.origin + '/report')}>{t.form.intro.tgOpen}</button>
           </div>
         )}
+        <SimpleSteps compact />
         <div className="panel">
           <ul style={{ margin: 0, paddingLeft: 20, display: 'grid', gap: 10 }}>{t.form.intro.points.map((p) => <li key={p}>{p}</li>)}</ul>
           <div className="form-actions">
@@ -220,6 +223,7 @@ export default function Report() {
       </ol>
       <p className="muted small" style={{ margin: '0 0 6px' }}>{step <= 4 ? t.form.stepOf(step) : ''}</p>
       <h1 ref={top} tabIndex={-1} style={{ fontSize: 'clamp(28px,3.6vw,40px)', marginBottom: 20 }}>{stepTitles[step - 1]}</h1>
+      <p className="sr-only" aria-live="polite">{step <= 4 ? t.a11y.step(step, 4, stepTitles[step - 1]) : stepTitles[step - 1]}</p>
 
       {formError && <div className="notice error" role="alert">{formError}</div>}
 
@@ -296,6 +300,7 @@ export default function Report() {
           <>
             <p>{t.form.s3.lead}</p>
             <div className="notice warn" role="note">{t.form.s3.warn}</div>
+            <div className="notice info" role="note"><ul style={{ margin: 0 }}><li>{t.simple.signVideo}</li><li>{t.simple.voice}</li></ul></div>
             <div className="drop">
               <label className="btn ghost" htmlFor="f-files" style={{ cursor: 'pointer' }}>{t.form.s3.pick}</label>
               <input id="f-files" type="file" multiple accept={ACCEPT} className="sr-only" aria-describedby="h-files"
@@ -403,7 +408,7 @@ export default function Report() {
 }
 
 function DoneScreen({ sub, files, onRetry, headingRef }: { sub: Submitted; files: FileItem[]; onRetry: (f: FileItem[]) => Promise<void>; headingRef: React.RefObject<HTMLHeadingElement | null> }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const nav = useNavigate();
   const [shown, setShown] = useState(true);
   const [saved, setSaved] = useState(false);
@@ -444,12 +449,14 @@ function DoneScreen({ sub, files, onRetry, headingRef }: { sub: Submitted; files
         <div>
           <span>{t.done.code}</span>
           <code aria-hidden={!shown}>{sub.code}</code>
-          <div className="actions"><button type="button" className="btn ghost small" onClick={() => copy(sub.code, 'c')}>{copied === 'c' ? t.copied : t.copy}</button></div>
+          <div className="actions"><button type="button" className="btn ghost small" onClick={() => copy(sub.code, 'c')}>{copied === 'c' ? t.copied : t.copy}</button>
+            {speechSupported() && <button type="button" className="btn ghost small" onClick={() => spellOut(sub.code, lang)}>{t.a11y.listenCode}</button>}</div>
         </div>
         <div>
           <span>{t.done.phrase}</span>
           <code aria-hidden={!shown}>{sub.phrase}</code>
-          <div className="actions"><button type="button" className="btn ghost small" onClick={() => copy(sub.phrase, 'p')}>{copied === 'p' ? t.copied : t.copy}</button></div>
+          <div className="actions"><button type="button" className="btn ghost small" onClick={() => copy(sub.phrase, 'p')}>{copied === 'p' ? t.copied : t.copy}</button>
+            {speechSupported() && <button type="button" className="btn ghost small" onClick={() => speak(sub.phrase, lang, { rate: 0.75 })}>{t.a11y.listenCode}</button>}</div>
         </div>
       </div>
       <p><button type="button" className="linkbtn" onClick={() => setShown(!shown)}>{shown ? t.done.hide : t.done.show}</button></p>

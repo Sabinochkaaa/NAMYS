@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { preferStatic } from '../lib/motion';
 import { useI18n } from '../i18n';
+import { useA11y } from '../lib/a11y';
 
 /*
  * Первый экран: мраморная Фемида на весь экран.
@@ -43,7 +44,9 @@ void main(){
 
 export function ThemisHero() {
   const { t } = useI18n();
-  const [fx, setFx] = useState(() => !preferStatic());
+  const { prefs } = useA11y();
+  const [fxOk, setFx] = useState(() => !preferStatic());
+  const fx = fxOk && !prefs.calm;
   const canvas = useRef<HTMLCanvasElement>(null);
   const hero = useRef<HTMLElement>(null);
 
