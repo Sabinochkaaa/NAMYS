@@ -659,7 +659,7 @@ export class ReliefEngine {
     this.setExpression(v > 5 ? 'surprised' : 'laugh', 900);
     const hitBody = e.contact.bi === e.body ? e.contact.bj : e.contact.bi;
     const away = new CANNON.Vec3(hitBody.position.x - e.body.position.x, hitBody.position.y - e.body.position.y, hitBody.position.z - e.body.position.z);
-    if (away.lengthSquared() > 0.0001) {
+    if (away.length() > 0.0001) {
       away.normalize();
       const impulse = Math.min(5.5, 1.2 + v * 0.62);
       hitBody.applyImpulse(new CANNON.Vec3(away.x * impulse, away.y * impulse + 0.35, away.z * impulse));
