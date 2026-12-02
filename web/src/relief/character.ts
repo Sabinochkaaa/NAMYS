@@ -37,8 +37,10 @@ export interface Parts {
   upperArmL: THREE.Group; upperArmR: THREE.Group; lowerArmL: THREE.Group; lowerArmR: THREE.Group;
   thighL: THREE.Group; thighR: THREE.Group; shinL: THREE.Group; shinR: THREE.Group;
   face: Face;
+  seam: THREE.Group;
+  stuffing: THREE.Group;
 }
-export interface Face { setExpression(e: Expression): void; blink(v: number): void; look(x: number, y: number): void }
+export interface Face { setExpression(e: Expression): void; blink(v: number): void; look(x: number, y: number): void; setPhoto(texture: THREE.Texture | null): void }
 
 function mat(color: string, style: CharacterParams['style'], opts: Partial<THREE.MeshPhysicalMaterialParameters> = {}) {
   if (style === 'toon') return new THREE.MeshToonMaterial({ color });
@@ -228,6 +230,16 @@ export function buildCharacter(p: CharacterParams): Parts {
   const zip = capsule(0.012, 0.26, accent);
   zip.position.set(0, 0, DIM.torso[0] * 0.82);
   const torso = group(torsoMesh, collar, zip);
+  const seam = new THREE.Group();
+  const seamMat = new THREE.MeshStandardMaterial({ color: '#D98783', roughness: 0.9 });
+  const seamRing = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.009, 6, 48), seamMat);
+  seamRing.position.set(0, 0.02, DIM.torso[0] * 0.84 + 0.025); seam.add(seamRing);
+  for (let i = 0; i < 14; i++) { const stitch = new THREE.Mesh(new THREE.SphereGeometry(0.012, 6, 6), seamMat); const a = i / 14 * Math.PI * 2; stitch.position.set(Math.cos(a) * 0.22, Math.sin(a) * 0.22 + 0.02, DIM.torso[0] * 0.84 + 0.03); seam.add(stitch); }
+  torso.add(seam);
+  const stuffing = new THREE.Group();
+  const stuffingMat = new THREE.MeshStandardMaterial({ color: '#FFF8EC', roughness: 1 });
+  for (let i = 0; i < 9; i++) { const puff = new THREE.Mesh(new THREE.SphereGeometry(0.055 + Math.random() * 0.025, 10, 8), stuffingMat); const a = i * 2.399; const radius = 0.13 + (i % 3) * 0.025; puff.position.set(Math.cos(a) * radius, Math.sin(a) * radius + 0.02, DIM.torso[0] * 0.9 + 0.035); stuffing.add(puff); }
+  stuffing.visible = false; torso.add(stuffing);
   for (const s of [-1, 1]) {
     const btn = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 8), accent);
     btn.position.set(s * 0.1, 0.02, DIM.torso[0] * 0.8);
@@ -260,7 +272,10 @@ export function buildCharacter(p: CharacterParams): Parts {
     lowerArmL: limb(DIM.lowerArm[0], DIM.lowerArm[1], skin, hand()), lowerArmR: limb(DIM.lowerArm[0], DIM.lowerArm[1], skin, hand()),
     thighL: limb(DIM.thigh[0], DIM.thigh[1], pants), thighR: limb(DIM.thigh[0], DIM.thigh[1], pants),
     shinL: limb(DIM.shin[0], DIM.shin[1], skin, shoe()), shinR: limb(DIM.shin[0], DIM.shin[1], skin, shoe()),
+    seam,
+    stuffing,
     face: {
+      setPhoto(texture) { const material = headMesh.material as THREE.MeshPhysicalMaterial; material.map = texture; material.color.set(texture ? '#FFFFFF' : p.skin); material.needsUpdate = true; },
       setExpression(e) {
         smile.visible = e === 'smile';
         open.visible = e === 'surprised';

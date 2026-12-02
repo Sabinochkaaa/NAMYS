@@ -9,6 +9,8 @@ export const TEMPLATES: CharacterParams[] = [
   { ...DEFAULT_CHARACTER, name: 'Мия', species: 'cat', skin: '#F7E7D7', hairColor: '#F2A65A', outfit: '#B6A8F0', accent: '#FFE08A', pants: '#EFE9DD', shoes: '#211747', hair: 'none' },
   { ...DEFAULT_CHARACTER, name: 'Жұлдыз', hair: 'bun', hairColor: '#3B2A2A', skin: '#E8B796', outfit: '#168B87', accent: '#F3E19A', pants: '#211747', shoes: '#F4B6B9', hat: 'crown' },
   { ...DEFAULT_CHARACTER, name: 'Тыныш', hair: 'spiky', hairColor: '#211747', skin: '#F1C9A8', outfit: '#CFE3F2', accent: '#B88746', pants: '#5B5E7A', glasses: true, expression: 'neutral', style: 'clay' },
+  { ...DEFAULT_CHARACTER, name: 'Плюша', species: 'cat', hair: 'curly', hairColor: '#D8783C', skin: '#F2C8A8', outfit: '#ECA9B8', accent: '#FFF0C7', pants: '#8DC8C3', shoes: '#F3E19A', expression: 'smile' },
+  { ...DEFAULT_CHARACTER, name: 'Космо', species: 'robot', hair: 'none', skin: '#B9DDE2', outfit: '#433B74', accent: '#F3E19A', pants: '#9BB8D8', shoes: '#ECA9B8', expression: 'surprised' },
 ];
 
 /** Подписи-«роли» — абстрактные источники стресса, а не должности реальных людей */
@@ -30,6 +32,10 @@ export const TOOLS: ToolDef[] = [
   { id: 'confetti', cat: 'fun' },
   { id: 'hearts', cat: 'fun' },
   { id: 'slowmo', cat: 'fun' },
+  { id: 'seam', cat: 'tools' },
+  { id: 'stretch', cat: 'tools' },
+  { id: 'rope', cat: 'physics' },
+  { id: 'squeeze', cat: 'tools' },
 ];
 
 /**

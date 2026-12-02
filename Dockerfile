@@ -12,8 +12,9 @@ RUN npm run build && npm prune --omit=dev
 # ---------- запуск ----------
 FROM node:22-bookworm-slim
 ENV NODE_ENV=production
-RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg ca-certificates tini \
-  && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends ffmpeg ca-certificates tini \
+  && rm -rf /var/lib/apt/lists/* \
+  && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 WORKDIR /app
 COPY --from=build /app/node_modules node_modules
 COPY --from=build /app/server/package.json server/

@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { trackThirdParty } from './helpers';
 
-type Dbg = { head: number; items: number; quality: string; balance: number };
+type Dbg = { head: number; items: number; quality: string; balance: number; rope?: boolean; ropeDistance?: number; seamOpen?: boolean };
 const dbg = (page: import('@playwright/test').Page) =>
   page.evaluate(() => (window as unknown as { __relief?: { debugState(): Dbg } }).__relief?.debugState() ?? null);
 
@@ -32,10 +32,30 @@ test('RELIEF: открывается из меню, физика работае�
   await page.waitForTimeout(400);
   expect((await dbg(page))!.items).toBeGreaterThanOrEqual(4);
 
+  // Открытие декоративного шва выпускает физические хлопковые комочки.
+  await page.getByRole('toolbar').getByRole('button', { name: 'Открыть шов' }).click();
+  await page.getByRole('button', { name: 'Применить к персонажу' }).click();
+  await page.waitForTimeout(300);
+  expect((await dbg(page))!.items).toBeGreaterThanOrEqual(10);
+  expect((await dbg(page))!.seamOpen).toBe(true);
+
+  await page.getByRole('toolbar').getByRole('button', { name: 'Верёвка' }).click();
+  await page.getByRole('button', { name: 'Применить к персонажу' }).click();
+  await page.waitForTimeout(500);
+  expect((await dbg(page))!.rope).toBe(true);
+  expect((await dbg(page))!.ropeDistance).toBeLessThan(0.7);
+  await page.getByRole('toolbar').getByRole('button', { name: 'Верёвка' }).click();
+  await page.getByRole('button', { name: 'Применить к персонажу' }).click();
+  expect((await dbg(page))!.rope).toBe(false);
+
   // Сброс сцены
   await page.getByRole('button', { name: 'Сбросить сцену' }).click();
   await page.waitForTimeout(300);
   expect((await dbg(page))!.items).toBe(0);
+
+  await page.getByRole('tab', { name: 'Лаборатория эффектов' }).click();
+  await expect(page.getByRole('heading', { name: 'Лаборатория эффектов' })).toBeVisible();
+  await page.getByRole('button', { name: 'Взрыв конфетти' }).click();
 
   // Лаборатория: ползунки на месте
   await page.getByRole('tab', { name: 'Лаборатория физики' }).click();
@@ -81,4 +101,19 @@ test('RELIEF API: описание реального должностного �
 test('RELIEF API: «Имя Фамилия» реального вида отклоняется', async ({ request }) => {
   const r = await request.post('/api/v1/relief/generate', { data: { description: 'Иван Петров в синем костюме', style: 'soft', consent: true } });
   expect(r.status()).toBe(422);
+});
+
+test('RELIEF: face photo is applied locally and can be removed without upload', async ({ page }) => {
+  const apiCalls:string[]=[];
+  page.on('request',r=>{const u=new URL(r.url());if(u.pathname.startsWith('/api/'))apiCalls.push(u.pathname);});
+  await page.goto('/relief');
+  await page.getByRole('tab',{name:'Создать персонажа'}).click();
+  await page.locator('input[type=file]').setInputFiles({name:'face.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/S9sAAAAASUVORK5CYII=','base64')});
+  await expect(page.locator('.face-preview img')).toBeVisible();
+  await page.getByRole('tab',{name:'Свободная игра'}).click();
+  await page.getByRole('tab',{name:'Создать персонажа'}).click();
+  await expect(page.locator('.face-preview img')).toBeVisible();
+  await page.getByRole('button',{name:'Убрать фото'}).click();
+  await expect(page.locator('.face-preview')).toHaveCount(0);
+  expect(apiCalls.filter(p=>p.includes('relief/generate'))).toEqual([]);
 });

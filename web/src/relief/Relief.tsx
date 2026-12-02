@@ -11,7 +11,7 @@ import './relief.css';
  * NAMYS RELIEF — изолированный игровой модуль (отдельный чанк, свой обработчик ошибок).
  * Не импортирует ничего из модулей обращений и не вызывает их API. Состояние — только в памяти вкладки.
  */
-type Tab = 'free' | 'creator' | 'lab' | 'relax' | 'scene';
+type Tab = 'free' | 'creator' | 'lab' | 'relax' | 'scene' | 'explosion';
 
 export default function Relief() {
   const { t } = useI18n();
@@ -26,6 +26,11 @@ export default function Relief() {
   const [sound, setSound] = useState(true);
   const [fx, setFx] = useState(true);
   const [quality, setQuality] = useState<'auto' | 'high' | 'low'>('auto');
+  const [facePreview, setFacePreview] = useState('');
+  const [faceScale, setFaceScale] = useState(1);
+  const [faceX, setFaceX] = useState(0);
+  const [faceY, setFaceY] = useState(0);
+  useEffect(() => () => { if (facePreview) URL.revokeObjectURL(facePreview); }, [facePreview]);
 
   useEffect(() => {
     const probe = document.createElement('canvas');
@@ -55,7 +60,7 @@ export default function Relief() {
   };
   const pickTool = (x: ToolId) => { setTool(x); if (engine.current) engine.current.tool = x; };
 
-  const tools = TOOLS.filter((x) => (tab === 'relax' ? ['grab', 'feather', 'bubbles', 'hearts', 'plush'].includes(x.id) : true));
+  const tools = TOOLS.filter((x) => tab === 'relax' ? ['grab', 'feather', 'bubbles', 'hearts', 'plush'].includes(x.id) : tab === 'explosion' ? ['confetti', 'hearts', 'slowmo', 'seam'].includes(x.id) : true);
 
   return (
     <div className="relief">
@@ -69,12 +74,12 @@ export default function Relief() {
 
       <div className="wrap">
         <div className="relief-tabs" role="tablist" aria-label={R.title}>
-          {(['free', 'creator', 'lab', 'relax', 'scene'] as Tab[]).map((x) => (
+          {(['free', 'creator', 'lab', 'explosion', 'relax', 'scene'] as Tab[]).map((x) => (
             <button key={x} role="tab" type="button" aria-selected={tab === x} onClick={() => pickTab(x)}>{R.modes[x]}</button>
           ))}
         </div>
 
-        <div className={`relief-grid${tab === 'creator' ? ' with-side' : ''}${tab === 'lab' || tab === 'relax' || tab === 'scene' ? ' with-side narrow' : ''}`}>
+        <div className={`relief-grid${tab === 'creator' ? ' with-side' : ''}${tab === 'lab' || tab === 'relax' || tab === 'scene' || tab === 'explosion' ? ' with-side narrow' : ''}`}>
           <div className="relief-stage">
             <div className="relief-host" ref={host} />
             {gl === 'none' && <div className="relief-nogl" role="alert">{R.noGl}</div>}
@@ -114,8 +119,9 @@ export default function Relief() {
             )}
           </div>
 
-          {tab === 'creator' && <Creator value={char} onApply={applyChar} />}
+          {tab === 'creator' && <Creator value={char} onApply={applyChar} onFace={(f) => engine.current?.setFace(f)} onFaceTransform={(s, x, y) => engine.current?.setFaceTransform(s, x, y)} onClearFace={() => engine.current?.clearFace()} facePreview={facePreview} setFacePreview={setFacePreview} faceScale={faceScale} setFaceScale={setFaceScale} faceX={faceX} setFaceX={setFaceX} faceY={faceY} setFaceY={setFaceY} />}
           {tab === 'lab' && <Lab engine={engine.current} />}
+          {tab === 'explosion' && <ExplosionSide engine={engine.current} />}
           {tab === 'relax' && (
             <aside className="relief-side glass-light">
               <p>{R.relax.text}</p>
@@ -140,6 +146,24 @@ function Breath() {
     return () => { alive = false; };
   }, []);
   return <div className={`breath ${phase}`} aria-live="polite"><span>{phase === 'in' ? t.relief.relax.inhale : t.relief.relax.exhale}</span></div>;
+}
+
+function ExplosionSide({ engine }: { engine: ReliefEngine | null }) {
+  const { t } = useI18n();
+  const X = t.relief.explosion;
+  const fire = (tool: ToolId) => { if (!engine) return; engine.tool = tool; engine.throwSelected(); };
+  return (
+    <aside className="relief-side glass-light">
+      <h2>{X.title}</h2>
+      <p>{X.text}</p>
+      <div className="row-btns">
+        <button type="button" className="btn primary small" onClick={() => fire('confetti')}>{X.confetti}</button>
+        <button type="button" className="btn ghost small" onClick={() => fire('hearts')}>{X.hearts}</button>
+        <button type="button" className="btn ghost small" onClick={() => fire('slowmo')}>{X.slowmo}</button>
+        <button type="button" className="btn ghost small" onClick={() => fire('seam')}>{X.seam}</button>
+      </div>
+    </aside>
+  );
 }
 
 function Lab({ engine }: { engine: ReliefEngine | null }) {
@@ -182,7 +206,7 @@ function SceneSide({ engine, char, onApply }: { engine: ReliefEngine | null; cha
   );
 }
 
-function Creator({ value, onApply }: { value: CharacterParams; onApply: (p: CharacterParams) => void }) {
+function Creator({ value, onApply, onFace, onFaceTransform, onClearFace, facePreview, setFacePreview, faceScale, setFaceScale, faceX, setFaceX, faceY, setFaceY }: { value: CharacterParams; onApply: (p: CharacterParams) => void; onFace: (f: File) => void; onFaceTransform: (scale: number, x: number, y: number) => void; onClearFace: () => void; facePreview: string; setFacePreview: (v: string) => void; faceScale: number; setFaceScale: (v: number) => void; faceX: number; setFaceX: (v: number) => void; faceY: number; setFaceY: (v: number) => void }) {
   const { t } = useI18n();
   const C = t.relief.cr;
   const [p, setP] = useState(value);
@@ -241,6 +265,9 @@ function Creator({ value, onApply }: { value: CharacterParams; onApply: (p: Char
       <fieldset className="swatches"><legend>{C.colors}</legend>
         {colorField('skin')}{colorField('hairColor')}{colorField('outfit')}{colorField('accent')}{colorField('pants')}{colorField('shoes')}
       </fieldset>
+      <label className="field face-upload"><span className="lbl">{C.facePhoto}</span><input type="file" accept="image/*" onChange={(e) => { const f = e.target.files?.[0]; if (!f) return; if (f.size > 8 * 1024 * 1024) { setErr(C.faceTooLarge); return; } const url = URL.createObjectURL(f); setFacePreview(url); setFaceScale(1); setFaceX(0); setFaceY(0); onFaceTransform(1, 0, 0); onFace(f); }} /></label>
+      {facePreview && <><div className="face-preview"><img src={facePreview} alt={C.facePhoto} /><button type="button" className="btn ghost small" onClick={() => { setFacePreview(''); setFaceScale(1); setFaceX(0); setFaceY(0); onClearFace(); }}>{C.removeFace}</button></div><label className="slider"><span>{C.faceZoom}: ×{faceScale.toFixed(2)}</span><input type="range" min="1" max="2.5" step="0.05" value={faceScale} onChange={(e) => { const v = +e.target.value; setFaceScale(v); onFaceTransform(v, faceX, faceY); }} /></label><label className="slider"><span>{C.faceHorizontal}: {faceX.toFixed(1)}</span><input type="range" min="-1" max="1" step="0.05" value={faceX} onChange={(e) => { const v = +e.target.value; setFaceX(v); onFaceTransform(faceScale, v, faceY); }} /></label><label className="slider"><span>{C.faceVertical}: {faceY.toFixed(1)}</span><input type="range" min="-1" max="1" step="0.05" value={faceY} onChange={(e) => { const v = +e.target.value; setFaceY(v); onFaceTransform(faceScale, faceX, v); }} /></label></>}
+      <p className="hint">{C.facePrivacy}</p>
       <button type="button" className="btn primary" onClick={() => onApply(p)}>{C.apply}</button>
 
       <hr />

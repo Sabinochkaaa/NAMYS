@@ -119,3 +119,7 @@
   .relief-tools { bottom: 10px; max-width: calc(100% - 20px); }
 }
 .relief-tools .relief-apply { position: sticky; right: 0; box-shadow: -10px 0 12px -6px rgba(255,255,255,.9); }
+
+.face-upload input[type='file']{display:block;width:100%;padding:9px;border:1px dashed var(--line);border-radius:12px;background:var(--paper);font:inherit;font-size:13px}.face-preview{display:flex;align-items:center;gap:12px}.face-preview img{width:76px;height:76px;object-fit:cover;border-radius:16px;border:1px solid var(--line)}
+
+.face-preview + .slider{margin-top:4px}

@@ -11,7 +11,7 @@ import { ReliefAudio, type Sfx } from './audio';
  */
 export type ToolId =
   | 'grab' | 'pillow' | 'plush' | 'duck' | 'ball' | 'blocks' | 'feather' | 'bubbles' | 'fan'
-  | 'trampoline' | 'magnet' | 'confetti' | 'hearts' | 'slowmo';
+  | 'trampoline' | 'magnet' | 'confetti' | 'hearts' | 'slowmo' | 'seam' | 'cotton' | 'rope' | 'stretch' | 'squeeze';
 export type Mode = 'free' | 'lab' | 'relax' | 'scene';
 export type EnvId = 'studio' | 'park' | 'space' | 'beach';
 
@@ -31,6 +31,16 @@ export class ReliefEngine {
   private clock = performance.now();
   private raf = 0;
   private disposed = false;
+  private faceTexture: THREE.Texture | null = null;
+  private faceObjectUrl: string | null = null;
+  private faceLoadId = 0;
+  private faceScale = 1;
+  private faceX = 0;
+  private faceY = 0;
+  private seamOpen = false;
+  private ropeConstraint: CANNON.DistanceConstraint | null = null;
+  private ropeLine: THREE.Line;
+  private squeezeUntil = 0;
 
   private parts!: Parts;
   private charRoot = new THREE.Group();
@@ -156,6 +166,10 @@ export class ReliefEngine {
     this.scene.add(this.points);
 
     this.scene.add(this.charRoot);
+    const ropeGeometry = new THREE.BufferGeometry();
+    ropeGeometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3));
+    this.ropeLine = new THREE.Line(ropeGeometry, new THREE.LineBasicMaterial({ color: '#D98783', linewidth: 3 }));
+    this.ropeLine.visible = false; this.scene.add(this.ropeLine);
     this.setCharacter(character);
     this.setEnv('studio');
 
@@ -182,6 +196,8 @@ export class ReliefEngine {
     this.hatMesh = null;
     this.baseExpression = p.expression;
     this.parts = buildCharacter({ ...p, hat: 'none' });
+    if (this.faceTexture) this.parts.face.setPhoto(this.faceTexture);
+    this.seamOpen = false; this.parts.seam.visible = true; this.parts.stuffing.visible = false; this.ropeConstraint = null; this.ropeLine.visible = false; this.squeezeUntil = 0;
     const P = this.parts;
     const box = (hx: number, hy: number, hz: number) => new CANNON.Box(new CANNON.Vec3(hx, hy, hz));
     const mk = (name: string, mesh: THREE.Group, mass: number, shape: CANNON.Shape, x: number, y: number, extra?: (b: CANNON.Body) => void) => {
@@ -251,6 +267,58 @@ export class ReliefEngine {
     if (h !== 'none') { this.hatMesh = buildHat(h, color); this.parts.head.add(this.hatMesh); }
   }
 
+  toggleRope() {
+    if (this.ropeConstraint) { this.world.removeConstraint(this.ropeConstraint); this.ropeConstraint = null; this.ropeLine.visible = false; return; }
+    const a = this.bodies.lowerArmL, b = this.bodies.lowerArmR;
+    if (!a || !b) return;
+    this.ropeConstraint = new CANNON.DistanceConstraint(a, b, 0.45, 45);
+    this.ropeConstraint.collideConnected = false; this.world.addConstraint(this.ropeConstraint); this.ropeLine.visible = true;
+  }
+
+  setFace(file: File) {
+    if (!file.type.startsWith('image/') || file.size > 8 * 1024 * 1024) return;
+    const loadId = ++this.faceLoadId;
+    const url = URL.createObjectURL(file);
+    if (this.faceObjectUrl) URL.revokeObjectURL(this.faceObjectUrl);
+    this.faceObjectUrl = url;
+    new THREE.TextureLoader().load(url, (texture) => {
+      if (this.disposed || loadId !== this.faceLoadId) { texture.dispose(); URL.revokeObjectURL(url); return; }
+      texture.colorSpace = THREE.SRGBColorSpace;
+      this.faceTexture?.dispose();
+      this.faceTexture = texture;
+      this.parts.face.setPhoto(texture);
+      this.applyFaceTransform();
+    }, undefined, () => {
+      if (this.faceObjectUrl === url) this.faceObjectUrl = null;
+      URL.revokeObjectURL(url);
+    });
+  }
+
+  setFaceTransform(scale: number, x: number, y: number) {
+    this.faceScale = THREE.MathUtils.clamp(scale, 1, 2.5);
+    this.faceX = THREE.MathUtils.clamp(x, -1, 1);
+    this.faceY = THREE.MathUtils.clamp(y, -1, 1);
+    this.applyFaceTransform();
+  }
+  private applyFaceTransform() {
+    if (!this.faceTexture) return;
+    const s = this.faceScale;
+    this.faceTexture.wrapS = THREE.ClampToEdgeWrapping;
+    this.faceTexture.wrapT = THREE.ClampToEdgeWrapping;
+    this.faceTexture.repeat.set(s, s);
+    this.faceTexture.offset.set((1 - s) / 2 + this.faceX * (s - 1) / 2, (1 - s) / 2 + this.faceY * (s - 1) / 2);
+    this.faceTexture.needsUpdate = true;
+  }
+  clearFace() {
+    this.faceLoadId++;
+    this.faceScale = 1; this.faceX = 0; this.faceY = 0;
+    this.faceTexture?.dispose();
+    this.faceTexture = null;
+    this.parts.face.setPhoto(null);
+    if (this.faceObjectUrl) URL.revokeObjectURL(this.faceObjectUrl);
+    this.faceObjectUrl = null;
+  }
+
   // ======================= режимы и окружение =======================
   setMode(m: Mode) {
     this.mode = m;
@@ -312,6 +380,7 @@ export class ReliefEngine {
     for (const it of [...this.items]) this.removeItem(it);
     if (this.trampoline) { this.world.removeBody(this.trampoline.body); this.scene.remove(this.trampoline.mesh); this.trampoline = null; }
     this.particles = [];
+    this.seamOpen = false; if (this.parts?.seam) this.parts.seam.visible = true; if (this.parts?.stuffing) this.parts.stuffing.visible = false;
     const p = this.currentParams;
     if (p) this.setCharacter(p);
   }
@@ -339,9 +408,9 @@ export class ReliefEngine {
     if (this.tool === 'feather' && hit && this.meshFor.has(hit.object)) { this.tickle(hit.point); return; }
     if (this.tool === 'magnet') { this.magnetOn = true; this.updateMagnet(); return; }
     if (this.tool === 'fan') return;
-    if (hit && (this.tool === 'grab' || this.meshFor.has(hit.object) || hit.object.userData.item)) {
+    if (hit && (this.tool === 'grab' || this.tool === 'stretch' || this.meshFor.has(hit.object) || hit.object.userData.item)) {
       const body = this.meshFor.get(hit.object) ?? (hit.object.userData.item as Item).body;
-      this.startDrag(body, hit.point, this.meshFor.has(hit.object));
+      this.startDrag(body, hit.point, this.meshFor.has(hit.object), this.tool === 'stretch' ? 140 : 60);
       return;
     }
     if (this.tool !== 'grab') this.useTool(this.tool);
@@ -378,13 +447,13 @@ export class ReliefEngine {
 
   private onVisibility = () => { if (document.hidden) this.audio.stopMusic(); else if (this.mode === 'relax') this.audio.startMusic(); };
 
-  private startDrag(body: CANNON.Body, point: THREE.Vector3, isChar: boolean) {
+  private startDrag(body: CANNON.Body, point: THREE.Vector3, isChar: boolean, maxForce = 60) {
     const normal = new THREE.Vector3();
     this.camera.getWorldDirection(normal);
     const plane = new THREE.Plane().setFromNormalAndCoplanarPoint(normal.negate(), point);
     this.jointBody.position.set(point.x, point.y, point.z);
     const local = body.pointToLocalFrame(new CANNON.Vec3(point.x, point.y, point.z));
-    const constraint = new CANNON.PointToPointConstraint(body, local, this.jointBody, new CANNON.Vec3(0, 0, 0), 60);
+    const constraint = new CANNON.PointToPointConstraint(body, local, this.jointBody, new CANNON.Vec3(0, 0, 0), maxForce);
     this.world.addConstraint(constraint);
     this.drag = { constraint, plane, body, isChar };
     if (isChar) { this.knock(0.6); this.setExpression('surprised', 1400); this.audio.play('squeak', 0.5); this.calm += 1; }
@@ -431,6 +500,23 @@ export class ReliefEngine {
       case 'confetti': this.burst(p, 70, ['#F4B6B9', '#FFE08A', '#9FD8D3', '#B6A8F0', '#ffffff'], 4); this.audio.play('sparkle', 0.6); this.calm += 1; break;
       case 'hearts': this.burst(p, 40, ['#F28AA6', '#F7B2C4', '#E85D85'], 2.5); this.setExpression('laugh', 1200); this.audio.play('chime', 0.5); this.calm += 2; break;
       case 'slowmo': this.slowUntil = performance.now() + 4000; this.audio.play('chime', 0.4); break;
+      case 'rope': this.toggleRope(); this.audio.play('chime', 0.35); break;
+      case 'stretch': break;
+      case 'squeeze': this.squeezeUntil = performance.now() + 650; this.audio.play('thud', 0.5); break;
+      case 'seam': {
+        this.seamOpen = !this.seamOpen; this.parts.seam.visible = !this.seamOpen; this.parts.stuffing.visible = this.seamOpen;
+        if (this.seamOpen) {
+          const torso = this.bodies.torso;
+          const at = new THREE.Vector3(torso.position.x, torso.position.y, torso.position.z + 0.3);
+          this.burst(at, 30, ['#FFF9EE', '#F3E6D4', '#E5D0B9'], 2.2);
+          for (let i = 0; i < 10; i++) {
+            const it = this.addItem('cotton', at.clone().add(new THREE.Vector3((Math.random() - .5) * .5, (Math.random() - .5) * .35, 0)));
+            it.body.velocity.set((Math.random() - .5) * 1.8, 1.2 + Math.random() * 2.2, 1.4);
+          }
+          this.audio.play('sparkle', 0.6);
+        } else this.audio.play('chime', 0.35);
+        break;
+      }
       default: break;
     }
   }
@@ -470,6 +556,15 @@ export class ReliefEngine {
         shape = new CANNON.Box(new CANNON.Vec3(0.13, 0.13, 0.13)); mass = 0.3;
         const c = ['#9FD8D3', '#F4B6B9', '#FFE08A', '#B6A8F0'][Math.floor(Math.random() * 4)];
         mesh = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.26, 0.26), new THREE.MeshStandardMaterial({ color: c, roughness: 0.5 })); sfx = 'thud'; break;
+      }
+      case 'cotton': {
+        shape = new CANNON.Sphere(0.095); mass = 0.045;
+        const g = new THREE.Group(), wool = soft('#FFF8ED');
+        for (let i = 0; i < 7; i++) {
+          const puff = new THREE.Mesh(new THREE.SphereGeometry(0.055 + Math.random() * 0.035, 10, 8), wool);
+          puff.position.set((Math.random() - .5) * .12, (Math.random() - .5) * .12, (Math.random() - .5) * .12); g.add(puff);
+        }
+        mesh = g; sfx = 'pop'; break;
       }
       case 'bubbles': default: {
         shape = new CANNON.Sphere(0.14); mass = 0.02; float = true;
@@ -610,6 +705,10 @@ export class ReliefEngine {
       // корпус не вращается волчком
       for (const n of ['pelvis', 'torso']) B[n].angularVelocity.scale(1 - 0.08 * k, B[n].angularVelocity);
     }
+    if (now < this.squeezeUntil) {
+      const center = B.torso.position;
+      for (const body of Object.values(B)) { const d = new CANNON.Vec3(center.x - body.position.x, center.y - body.position.y, center.z - body.position.z); if (d.lengthSquared() > 0.001) { d.normalize(); body.applyForce(d.scale(22 * body.mass)); } }
+    }
     for (const it of this.items) {
       if (it.float) it.body.applyForce(new CANNON.Vec3(0, -this.world.gravity.y * it.body.mass * 1.08, 0));
       if (this.wind.x) it.body.applyForce(new CANNON.Vec3(this.wind.x * it.body.mass * 4, 0, 0));
@@ -640,6 +739,7 @@ export class ReliefEngine {
       m.position.set(b.position.x, b.position.y, b.position.z);
       m.quaternion.set(b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w);
     }
+    if (this.ropeConstraint) { const a = this.bodies.lowerArmL.position, b = this.bodies.lowerArmR.position; const attr = this.ropeLine.geometry.attributes.position as THREE.BufferAttribute; attr.setXYZ(0, a.x, a.y, a.z); attr.setXYZ(1, b.x, b.y, b.z); attr.needsUpdate = true; this.ropeLine.geometry.computeBoundingSphere(); }
     for (const it of this.items) {
       it.mesh.position.set(it.body.position.x, it.body.position.y, it.body.position.z);
       it.mesh.quaternion.set(it.body.quaternion.x, it.body.quaternion.y, it.body.quaternion.z, it.body.quaternion.w);
@@ -713,18 +813,19 @@ export class ReliefEngine {
 
   /** Отладочная проверка, что физика реально работает (используется в E2E) */
   debugState() {
-    return { head: this.bodies.head?.position.y ?? 0, items: this.items.length, quality: this.quality, balance: this.balance };
+    return { head: this.bodies.head?.position.y ?? 0, items: this.items.length, quality: this.quality, balance: this.balance, rope: Boolean(this.ropeConstraint), ropeDistance: this.ropeConstraint ? this.bodies.lowerArmL.position.distanceTo(this.bodies.lowerArmR.position) : 0, seamOpen: this.seamOpen };
   }
 
   dispose() {
     this.disposed = true;
+    this.faceLoadId++;
     cancelAnimationFrame(this.raf);
     this.ro.disconnect();
     document.removeEventListener('visibilitychange', this.onVisibility);
     window.removeEventListener('pointermove', this.onMove);
     window.removeEventListener('pointerup', this.onUp);
     window.removeEventListener('pointercancel', this.onUp);
-    this.audio.dispose();
+    this.audio.dispose(); this.faceTexture?.dispose(); if (this.faceObjectUrl) URL.revokeObjectURL(this.faceObjectUrl);
     this.scene.traverse((o) => {
       const m = o as THREE.Mesh;
       m.geometry?.dispose?.();
