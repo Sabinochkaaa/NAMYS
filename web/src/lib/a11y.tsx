@@ -3,47 +3,26 @@ import { onWipe } from './memory';
 
 /*
  * Режим доступности: крупный текст, высокий контраст, без анимаций, озвучка, простой язык.
- * По умолчанию настройки живут только в памяти вкладки (как и всё на NAMYS). Сохранить на устройстве —
- * только по явной галочке пользователя, с предупреждением, что это след посещения; «Быстрый выход» его стирает.
+ * Включается двумя кнопками в шапке; настройки живут только в памяти вкладки.
  */
 export type A11y = { big: boolean; contrast: boolean; calm: boolean; read: boolean; simple: boolean };
-const KEY = 'namys-a11y';
 const OFF: A11y = { big: false, contrast: false, calm: false, read: false, simple: false };
 
-function load(): { prefs: A11y; remember: boolean } {
-  try {
-    const raw = localStorage.getItem(KEY);
-    if (raw) return { prefs: { ...OFF, ...JSON.parse(raw) }, remember: true };
-  } catch { /* storage недоступен (Telegram, приватный режим) */ }
-  return { prefs: OFF, remember: false };
-}
+const Ctx = createContext<{ prefs: A11y; set: (p: Partial<A11y>) => void }>({ prefs: OFF, set: () => {} });
 
-const Ctx = createContext<{
-  prefs: A11y; set: (p: Partial<A11y>) => void; reset: () => void; remember: boolean; setRemember: (v: boolean) => void; any: boolean;
-}>({ prefs: OFF, set: () => {}, reset: () => {}, remember: false, setRemember: () => {}, any: false });
-
+/* Настройки живут только в памяти вкладки: никаких следов на устройстве. «Быстрый выход» сбрасывает их. */
 export function A11yProvider({ children }: { children: ReactNode }) {
-  const [{ prefs, remember }, setState] = useState(load);
-  const set = useCallback((p: Partial<A11y>) => setState((s) => ({ ...s, prefs: { ...s.prefs, ...p } })), []);
-  const reset = useCallback(() => { stopSpeech(); setState((s) => ({ ...s, prefs: OFF })); }, []);
-  const setRemember = useCallback((v: boolean) => setState((s) => ({ ...s, remember: v })), []);
-
+  const [prefs, setPrefs] = useState<A11y>(OFF);
+  const set = useCallback((p: Partial<A11y>) => setPrefs((s) => ({ ...s, ...p })), []);
   useEffect(() => {
     const c = document.documentElement.classList;
     c.toggle('a11y-big', prefs.big);
     c.toggle('a11y-contrast', prefs.contrast);
     c.toggle('a11y-calm', prefs.calm);
     c.toggle('a11y-simple', prefs.simple);
-    try {
-      if (remember) localStorage.setItem(KEY, JSON.stringify(prefs));
-      else localStorage.removeItem(KEY);
-    } catch { /* noop */ }
-  }, [prefs, remember]);
-
-  useEffect(() => onWipe(() => { try { localStorage.removeItem(KEY); } catch { /* noop */ } stopSpeech(); }), []);
-
-  const any = Object.values(prefs).some(Boolean);
-  return <Ctx.Provider value={{ prefs, set, reset, remember, setRemember, any }}>{children}</Ctx.Provider>;
+  }, [prefs]);
+  useEffect(() => onWipe(() => { stopSpeech(); setPrefs(OFF); }), []);
+  return <Ctx.Provider value={{ prefs, set }}>{children}</Ctx.Provider>;
 }
 
 export const useA11y = () => useContext(Ctx);

@@ -1,67 +1,27 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useI18n } from '../i18n';
-import { readableText, speak, speechSupported, stopSpeech, useA11y, type A11y } from '../lib/a11y';
+import { readableText, speak, speechSupported, stopSpeech, useA11y } from '../lib/a11y';
 
-/* Одна кнопка «Доступность» в шапке → панель с двумя быстрыми режимами и отдельными переключателями. */
-export function A11yButton() {
+/*
+ * Две кнопки прямо в шапке, одно нажатие — и всё включено. Без панелей и настроек.
+ * Незрячим кнопки не нужны: сайт целиком работает с экранным чтецом (VoiceOver, TalkBack, NVDA).
+ */
+export function A11yToggles() {
   const { t } = useI18n();
-  const { prefs, set, reset, remember, setRemember, any } = useA11y();
-  const [open, setOpen] = useState(false);
-  const wrap = useRef<HTMLDivElement>(null);
-  const btn = useRef<HTMLButtonElement>(null);
+  const { prefs, set } = useA11y();
   const A = t.a11y;
-
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { setOpen(false); btn.current?.focus(); } };
-    const onDown = (e: PointerEvent) => { if (!wrap.current?.contains(e.target as Node)) setOpen(false); };
-    addEventListener('keydown', onKey); addEventListener('pointerdown', onDown);
-    wrap.current?.querySelector<HTMLElement>('.a11y-panel button')?.focus();
-    return () => { removeEventListener('keydown', onKey); removeEventListener('pointerdown', onDown); };
-  }, [open]);
-
-  const seeOn = prefs.big && prefs.contrast && prefs.read;
-  const toggle = (k: keyof A11y) => set({ [k]: !prefs[k] });
-  const rows: [keyof A11y, string][] = [['big', A.big], ['contrast', A.contrast], ['calm', A.calm], ['read', A.read], ['simple', A.simple]];
-
+  const see = prefs.big && prefs.contrast;
   return (
-    <div className="a11y-wrap" ref={wrap}>
-      <button ref={btn} type="button" className={`a11y-btn${any ? ' on' : ''}`} aria-expanded={open} aria-controls="a11y-panel" onClick={() => setOpen(!open)}>
-        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="4.5" r="2" fill="currentColor" /><path d="M4 8.5c2.6.7 5.3 1 8 1s5.4-.3 8-1M12 9.5V14m0 0-3.2 7M12 14l3.2 7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
-        <span>{A.button}</span>
+    <div className="a11y-toggles" role="group" aria-label={A.button}>
+      <button type="button" className="a11y-btn" aria-pressed={see} onClick={() => { if (see) stopSpeech(); set(see ? { big: false, contrast: false, calm: false, read: false } : { big: true, contrast: true, calm: true, read: true }); }}>
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" fill="none" stroke="currentColor" strokeWidth="1.8" /><circle cx="12" cy="12" r="3" fill="currentColor" /></svg>
+        <span>{A.see}</span>
       </button>
-      {open && (
-        <div className="a11y-panel" id="a11y-panel" role="dialog" aria-modal="false" aria-labelledby="a11y-title">
-          <div className="a11y-head">
-            <h2 id="a11y-title">{A.title}</h2>
-            <button type="button" className="a11y-x" onClick={() => { setOpen(false); btn.current?.focus(); }} aria-label={A.close}>×</button>
-          </div>
-          <div className="a11y-presets" role="group" aria-label={A.presetsLabel}>
-            <button type="button" aria-pressed={seeOn} onClick={() => set(seeOn ? { big: false, contrast: false, read: false } : { big: true, contrast: true, read: true, calm: true })}>
-              <b>{A.see}</b><span>{A.seeHint}</span>
-            </button>
-            <button type="button" aria-pressed={prefs.simple} onClick={() => set({ simple: !prefs.simple })}>
-              <b>{A.hear}</b><span>{A.hearHint}</span>
-            </button>
-          </div>
-          <ul className="a11y-list">
-            {rows.map(([k, label]) => (
-              <li key={k}>
-                <button type="button" role="switch" aria-checked={prefs[k]} onClick={() => toggle(k)}>
-                  <span>{label}</span><i aria-hidden="true" />
-                </button>
-              </li>
-            ))}
-          </ul>
-          {prefs.read && <p className="a11y-note">{speechSupported() ? A.voiceNote : A.noVoice}</p>}
-          <label className="check a11y-remember">
-            <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
-            <span>{A.remember}<small>{A.rememberHint}</small></span>
-          </label>
-          <button type="button" className="linkbtn" onClick={reset}>{A.reset}</button>
-        </div>
-      )}
+      <button type="button" className="a11y-btn" aria-pressed={prefs.simple} onClick={() => set({ simple: !prefs.simple })}>
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M7 9a5 5 0 0 1 10 0c0 3-3 3.6-3 6.5A2.5 2.5 0 0 1 9.5 18M10 9.5a2 2 0 0 1 4 0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
+        <span>{A.hear}</span>
+      </button>
     </div>
   );
 }
@@ -70,7 +30,7 @@ export function A11yButton() {
 export function ReadBar() {
   const { t, lang } = useI18n();
   const { prefs } = useA11y();
-  const [state, setState] = useState<'idle' | 'playing' | 'paused'>('idle');
+  const [state, setState] = useState<'idle' | 'playing'>('idle');
   const { pathname } = useLocation();
   useEffect(() => { stopSpeech(); setState('idle'); }, [pathname, lang]);
   useEffect(() => () => stopSpeech(), []);
@@ -88,11 +48,9 @@ export function ReadBar() {
   };
   return (
     <div className="readbar" role="region" aria-label={A.read}>
-      {state === 'idle' && <button type="button" className="btn primary small" onClick={play}>▶ {A.readPage}</button>}
-      {state === 'playing' && <button type="button" className="btn primary small" onClick={() => { speechSynthesis.pause(); setState('paused'); }}>❚❚ {A.pause}</button>}
-      {state === 'paused' && <button type="button" className="btn primary small" onClick={() => { speechSynthesis.resume(); setState('playing'); }}>▶ {A.resume}</button>}
-      {state !== 'idle' && <button type="button" className="btn ghost small" onClick={() => { stopSpeech(); setState('idle'); }}>■ {A.stop}</button>}
-      <span className="readbar-hint">{A.readSel}: {lang === 'kk' ? 'мәтінді белгілеп, басыңыз' : 'выделите текст и нажмите'}</span>
+      {state === 'idle'
+        ? <button type="button" className="btn primary" onClick={play}>▶ {A.readPage}</button>
+        : <button type="button" className="btn primary" onClick={() => { stopSpeech(); setState('idle'); }}>■ {A.stop}</button>}
     </div>
   );
 }

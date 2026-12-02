@@ -5,7 +5,7 @@ import { useConfig } from '../config';
 import { isTelegram } from '../lib/telegram';
 import { quickExit } from '../lib/memory';
 import { Logo } from './Logo';
-import { A11yButton, ReadBar } from './A11yPanel';
+import { A11yToggles, ReadBar } from './A11yPanel';
 
 export function Header() {
   const { t, lang, setLang } = useI18n();
@@ -22,7 +22,6 @@ export function Header() {
           <NavLink to="/stats" className="nav-link">{t.nav.stats}</NavLink>
           <NavLink to="/about" className="nav-link nav-extra">{t.nav.about}</NavLink>
         </nav>
-        <A11yButton />
         <div className="langs" role="group" aria-label={t.langSwitch}>
           {LANGS.map((l) => (
             <button key={l.code} type="button" lang={l.code} aria-pressed={lang === l.code} title={l.name} onClick={() => setLang(l.code)}>{l.short}</button>
@@ -94,9 +93,9 @@ export function Layout() {
     <>
       <a href="#main" className="skip">{t.skip}</a>
       {testMode && <div className="test-banner" role="note"><div className="wrap">{t.testBanner}</div></div>}
+      <div className="a11y-bar"><div className="wrap"><ReadBar /><A11yToggles /></div></div>
       <Header />
       <main id="main" tabIndex={-1} key={pathname} className="page-enter site"><Outlet /></main>
-      <ReadBar />
       <Footer />
       <MobileBar />
     </>
