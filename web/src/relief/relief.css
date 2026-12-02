@@ -124,13 +124,14 @@
 
 .face-preview + .slider{margin-top:4px}
 
-/* FACE ARENA */
-.arena-side { background: linear-gradient(160deg, #211226, #39162b 58%, #17152d); color: #fff; border-color: rgba(238, 91, 119, .35); }
-.arena-side h2 { font-size: 22px; letter-spacing: -.02em; }
-.arena-side p { color: rgba(255,255,255,.78); }
-.arena-side .muted, .arena-side .hint { color: rgba(255,255,255,.62); }
-.arena-kicker { color: #ff91a5; font-size: 11px; font-weight: 800; letter-spacing: .16em; }
-.arena-side .arena-strike { background: linear-gradient(110deg, #9f173b, #e33e60); border-color: transparent; box-shadow: 0 10px 30px rgba(198, 33, 75, .3); }
-.arena-side .btn.ghost { color: #fff; border-color: rgba(255,255,255,.22); background: rgba(255,255,255,.07); }
-.arena-side .btn.ghost:hover { background: rgba(255,255,255,.14); }
-.arena-side hr { border-color: rgba(255,255,255,.16); }
+
+/* NAMYS BLUE ARENA */
+.relief-stage:has(.arena-side){background:radial-gradient(110% 90% at 50% 5%,#164c79 0%,#071c39 58%,#030d20 100%);border-color:#1c78a7;box-shadow:0 28px 70px -32px rgba(0,174,255,.35)}
+.arena-side{background:linear-gradient(155deg,#071b35,#0b3155 58%,#07162d);color:#effaff;border-color:rgba(67,207,255,.3)}
+.arena-side h2{font-size:22px;letter-spacing:-.02em;color:#fff}.arena-side p{color:rgba(232,248,255,.78)}
+.arena-side .muted,.arena-side .hint{color:rgba(210,237,255,.62)}.arena-kicker{color:#64ddff;font-size:11px;font-weight:850;letter-spacing:.17em}
+.arena-score{display:grid;grid-template-columns:1fr 1fr;gap:10px}.arena-score>div{display:grid;gap:4px;padding:13px;border:1px solid rgba(88,211,255,.25);border-radius:16px;background:linear-gradient(145deg,rgba(30,137,195,.25),rgba(9,33,63,.5))}
+.arena-score small{color:#8dddf6;font-size:10px;font-weight:800;letter-spacing:.1em}.arena-score strong{color:#fff;font-size:28px;font-variant-numeric:tabular-nums}
+.arena-tip{padding:12px;border-radius:14px;background:rgba(45,174,223,.1);border:1px solid rgba(73,203,255,.18);font-size:13px}
+.arena-side .arena-strike{background:linear-gradient(110deg,#087bb5,#12c8ef);border-color:transparent;color:#03192a;box-shadow:0 10px 30px rgba(0,180,255,.22)}
+.arena-side .btn.ghost{color:#effaff;border-color:rgba(142,222,255,.25);background:rgba(255,255,255,.06)}.arena-side .btn.ghost:hover{background:rgba(255,255,255,.13)}.arena-side hr{border-color:rgba(142,222,255,.18)}

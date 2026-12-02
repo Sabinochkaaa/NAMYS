@@ -130,3 +130,12 @@ test('RELIEF: FACE ARENA запускает физическую волну и �
   await page.getByRole('button', { name: 'Настроить лицо' }).click();
   await expect(page.getByRole('tab', { name: 'Создать персонажа' })).toHaveAttribute('aria-selected', 'true');
 });
+
+test('RELIEF: BLUE ARENA target range opens and photo action leads to creator', async ({ page }) => {
+  await page.goto('/relief');
+  await page.getByRole('tab', { name: 'BLUE ARENA' }).click();
+  await expect(page.getByRole('heading', { name: 'Тир и дартс' })).toBeVisible();
+  await expect(page.getByText('ОЧКИ')).toBeVisible();
+  await page.getByRole('button', { name: 'Загрузить фото лица' }).click();
+  await expect(page.getByRole('tab', { name: 'Создать персонажа' })).toHaveAttribute('aria-selected', 'true');
+});
