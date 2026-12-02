@@ -22,6 +22,7 @@ export function Header() {
           <NavLink to="/status" className="nav-link">{t.nav.status}</NavLink>
           <NavLink to="/limits" className="nav-link">{t.nav.privacy}</NavLink>
           <NavLink to="/stats" className="nav-link">{t.nav.stats}</NavLink>
+          <NavLink to="/game" className="nav-link">{t.nav.game}</NavLink>
           <NavLink to="/about" className="nav-link nav-extra">{t.nav.about}</NavLink>
         </nav>
         <A11yMenu />
@@ -47,6 +48,7 @@ function MobileBar() {
     <nav className="mbar" aria-label={t.nav.menu}>
       <NavLink to="/status">{t.nav.status}</NavLink>
       <NavLink to="/stats">{t.nav.stats}</NavLink>
+      <NavLink to="/game">{t.nav.game}</NavLink>
       <Link to="/report" className="cta">{t.nav.report}</Link>
     </nav>
   );
@@ -67,6 +69,7 @@ export function Footer() {
           <Link to="/report">{t.nav.report}</Link>
           <Link to="/status">{t.nav.status}</Link>
           <Link to="/stats">{t.nav.stats}</Link>
+          <Link to="/game">{t.nav.game}</Link>
           <Link to="/about">{t.footer.about}</Link>
         </nav>
         <nav className="footer-col" aria-label={t.footer.privacy}>
