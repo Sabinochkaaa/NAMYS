@@ -108,8 +108,9 @@ export class ReliefEngine {
     this.renderer.domElement.style.touchAction = 'none';
     host.appendChild(this.renderer.domElement);
 
-    this.camera.position.set(0, 1.55, 6.4);
-    this.camera.lookAt(0, 1.15, 0);
+    // Камера ближе: кукла занимает большую часть сцены.
+    this.camera.position.set(0, 1.62, 5.35);
+    this.camera.lookAt(0, 1.22, 0);
 
     // свет
     this.hemi = new THREE.HemisphereLight('#fff8ef', '#c9d6e6', 1.3);
@@ -197,7 +198,7 @@ export class ReliefEngine {
     this.baseExpression = p.expression;
     this.parts = buildCharacter({ ...p, hat: 'none' });
     if (this.faceTexture) this.parts.face.setPhoto(this.faceTexture);
-    this.seamOpen = false; this.parts.seam.visible = true; this.parts.stuffing.visible = false; this.ropeConstraint = null; this.ropeLine.visible = false; this.squeezeUntil = 0;
+    this.seamOpen = false; this.parts.seam.visible = true; this.parts.stuffing.visible = false; this.parts.paint.visible = false; this.ropeConstraint = null; this.ropeLine.visible = false; this.squeezeUntil = 0;
     const P = this.parts;
     const box = (hx: number, hy: number, hz: number) => new CANNON.Box(new CANNON.Vec3(hx, hy, hz));
     const mk = (name: string, mesh: THREE.Group, mass: number, shape: CANNON.Shape, x: number, y: number, extra?: (b: CANNON.Body) => void) => {
@@ -349,7 +350,7 @@ export class ReliefEngine {
 
   setEnv(id: EnvId) {
     const env = {
-      studio: { bg: '#F4EFE6', floor: '#EAE3D6', fog: '#F4EFE6', g: -9.82, hemi: ['#fff8ef', '#c9d6e6'] },
+      studio: { bg: '#292632', floor: '#484451', fog: '#292632', g: -9.82, hemi: ['#f5e9e2', '#625568'] },
       park: { bg: '#CFE8F2', floor: '#A9D39B', fog: '#CFE8F2', g: -9.82, hemi: ['#fffbe8', '#9cc58f'] },
       space: { bg: '#13102A', floor: '#2A2550', fog: '#13102A', g: -2.5, hemi: ['#b9b3ff', '#201b45'] },
       beach: { bg: '#BFE4EE', floor: '#F2DDB0', fog: '#BFE4EE', g: -9.82, hemi: ['#fff6e0', '#f2d8a8'] },
@@ -490,11 +491,11 @@ export class ReliefEngine {
       b.velocity.set(d.x * speed, d.y * speed + 1.5, d.z * speed);
     };
     switch (t) {
-      case 'pillow': { const it = this.addItem('pillow', p); toward(it.body, 7); this.audio.play('whoosh', 0.3); break; }
-      case 'plush': { const it = this.addItem('plush', p); toward(it.body, 7); break; }
-      case 'duck': { const it = this.addItem('duck', p); toward(it.body, 6); this.audio.play('squeak', 0.4); break; }
-      case 'ball': { const it = this.addItem('ball', p); toward(it.body, 9); break; }
-      case 'blocks': for (let i = 0; i < 3; i++) { const it = this.addItem('blocks', p.clone().add(new THREE.Vector3((i - 1) * 0.3, i * 0.25, 0))); toward(it.body, 5); } break;
+      case 'pillow': { const it = this.addItem('pillow', p); toward(it.body, 8.5); this.audio.play('whoosh', 0.3); break; }
+      case 'plush': { const it = this.addItem('plush', p); toward(it.body, 8); break; }
+      case 'duck': { const it = this.addItem('duck', p); toward(it.body, 7.5); this.audio.play('squeak', 0.4); break; }
+      case 'ball': { const it = this.addItem('ball', p); toward(it.body, 11); break; }
+      case 'blocks': for (let i = 0; i < 3; i++) { const it = this.addItem('blocks', p.clone().add(new THREE.Vector3((i - 1) * 0.3, i * 0.25, 0))); toward(it.body, 6.5); } break;
       case 'bubbles': for (let i = 0; i < 6; i++) this.addItem('bubbles', p.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.8, Math.random() * 0.5, (Math.random() - 0.5) * 0.4))); this.audio.play('bubble', 0.4); break;
       case 'trampoline': this.placeTrampoline(p.x); break;
       case 'confetti': this.burst(p, 70, ['#F4B6B9', '#FFE08A', '#9FD8D3', '#B6A8F0', '#ffffff'], 4); this.audio.play('sparkle', 0.6); this.calm += 1; break;
@@ -504,11 +505,11 @@ export class ReliefEngine {
       case 'stretch': break;
       case 'squeeze': this.squeezeUntil = performance.now() + 650; this.audio.play('thud', 0.5); break;
       case 'seam': {
-        this.seamOpen = !this.seamOpen; this.parts.seam.visible = !this.seamOpen; this.parts.stuffing.visible = this.seamOpen;
+        this.seamOpen = !this.seamOpen; this.parts.seam.visible = !this.seamOpen; this.parts.stuffing.visible = this.seamOpen; this.parts.paint.visible = this.seamOpen;
         if (this.seamOpen) {
           const torso = this.bodies.torso;
           const at = new THREE.Vector3(torso.position.x, torso.position.y, torso.position.z + 0.3);
-          this.burst(at, 30, ['#FFF9EE', '#F3E6D4', '#E5D0B9'], 2.2);
+          this.burst(at, 42, ['#FFF9EE', '#F3E6D4', '#E5D0B9', '#E32645', '#FF5268'], 2.8);
           for (let i = 0; i < 10; i++) {
             const it = this.addItem('cotton', at.clone().add(new THREE.Vector3((Math.random() - .5) * .5, (Math.random() - .5) * .35, 0)));
             it.body.velocity.set((Math.random() - .5) * 1.8, 1.2 + Math.random() * 2.2, 1.4);
@@ -797,7 +798,7 @@ export class ReliefEngine {
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     // на узких экранах камера отъезжает, чтобы персонаж помещался целиком
-    this.camera.position.z = w / h < 0.8 ? 9.2 : 6.4;
+    this.camera.position.z = w / h < 0.8 ? 7.7 : 5.35;
     this.camera.updateProjectionMatrix();
   }
 

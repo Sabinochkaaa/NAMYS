@@ -15,7 +15,7 @@
 .relief-grid.with-side.narrow { grid-template-columns: minmax(0, 1fr) 300px; }
 
 .relief-stage { position: relative; height: min(72vh, 680px); min-height: 440px; border-radius: 28px; overflow: hidden;
-  background: radial-gradient(120% 90% at 50% 0%, #FDF3F7 0%, #EEF3FA 55%, #E3F1EF 100%);
+  background: radial-gradient(120% 90% at 50% 0%, #47404F 0%, #302C3A 58%, #24212D 100%);
   border: 1px solid var(--line); box-shadow: 0 30px 60px -40px rgba(33, 23, 71, .45); }
 .relief-host { position: absolute; inset: 0; touch-action: none; }
 .relief-host canvas { display: block; width: 100% !important; height: 100% !important; cursor: grab; }
