@@ -80,7 +80,7 @@ export async function buildApp({ telegram = true, logger = true, logStream }: { 
     reply.header('referrer-policy', 'no-referrer');
     reply.header('x-content-type-options', 'nosniff');
     reply.header('cross-origin-opener-policy', 'same-origin');
-    reply.header('permissions-policy', 'geolocation=(), camera=(), microphone=(), display-capture=(), usb=(), bluetooth=(), serial=(), hid=(), payment=(), idle-detection=(), clipboard-read=(), interest-cohort=(), browsing-topics=(), attribution-reporting=(), private-state-token-issuance=(), join-ad-interest-group=(), run-ad-auction=()');
+    reply.header('permissions-policy', 'geolocation=(), camera=(), microphone=(), display-capture=(), usb=(), serial=(), hid=(), payment=(), idle-detection=(), clipboard-read=(), interest-cohort=(), browsing-topics=(), private-state-token-issuance=()');
     // ресурсы сайта нельзя встроить с чужого сайта (утечка факта посещения через кэш/тайминг), DNS-предзагрузка выключена
     reply.header('cross-origin-resource-policy', 'same-origin');
     reply.header('x-dns-prefetch-control', 'off');

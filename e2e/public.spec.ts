@@ -5,7 +5,7 @@ import { trackThirdParty } from './helpers';
 test('главная: KZ/RU, CTA, только собственный origin, нет пустых ссылок', async ({ page, baseURL }) => {
   const foreign = trackThirdParty(page, baseURL!);
   await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Сообщить о нарушении — безопасно и без регистрации');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Говорите правду. Мы не спросим, кто вы.');
   await expect(page.getByText('Тестовая версия — не отправляйте реальные обращения', { exact: false })).toBeVisible();
   // нет href="#" и пустых ссылок
   const bad = await page.locator('a[href="#"], a:not([href])').count();
@@ -17,7 +17,7 @@ test('главная: KZ/RU, CTA, только собственный origin, н
     expect(r.status(), h).toBeLessThan(400);
   }
   await page.getByRole('group', { name: 'Язык' }).getByRole('button', { name: 'ҚАЗ' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Бұзушылық туралы хабарлаңыз — қауіпсіз және тіркеусіз');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Шындықты айтыңыз. Кім екеніңізді сұрамаймыз.');
   await page.getByRole('main').getByRole('link', { name: 'Өтініш беру' }).first().click();
   await expect(page).toHaveURL(/\/report/);
   expect(foreign).toEqual([]);
@@ -42,23 +42,23 @@ test('быстрый выход уводит на нейтральный сай�
   await expect(page).toHaveURL(/google\.com/);
 });
 
-test('reduced motion: вместо видео неподвижный кадр Фемиды', async ({ browser, baseURL }) => {
+test('reduced motion: Фемида без эффектов, обычной картинкой', async ({ browser, baseURL }) => {
   const ctx = await browser.newContext({ reducedMotion: 'reduce', baseURL });
   const page = await ctx.newPage();
   await page.goto('/');
   await expect(page.locator('.stage.still .stage-figure img')).toBeVisible();
-  expect(await page.locator('.stage-figure video').count()).toBe(0);
+  expect(await page.locator('.stage-figure canvas').count()).toBe(0);
   await ctx.close();
 });
 
-test('Фемида: видео играет само, без прокрутки, и грузится с нашего сервера', async ({ page }) => {
+test('Фемида: WebGL-проявление без прокрутки, картинка с нашего сервера', async ({ page }) => {
   const media: string[] = [];
-  page.on('request', (r) => { if (/\.mp4/.test(r.url())) media.push(new URL(r.url()).host); });
+  page.on('request', (r) => { if (/\/media\//.test(r.url())) media.push(new URL(r.url()).host); });
   await page.goto('/');
-  const v = page.locator('.stage-figure video');
-  await expect(v).toHaveCount(1);
-  await page.waitForFunction(() => (document.querySelector('.stage-figure video') as HTMLVideoElement).currentTime > 1, null, { timeout: 15000 });
+  // либо шейдер запустился (canvas.on), либо браузер без WebGL показал обычную картинку
+  await expect(page.locator('.stage-figure canvas.on, .stage.still .stage-figure img')).toBeVisible({ timeout: 10000 });
   expect(await page.evaluate(() => scrollY)).toBe(0);
+  expect(media.length).toBeGreaterThan(0);
   expect(new Set(media)).toEqual(new Set([new URL(page.url()).host]));
 });
 
