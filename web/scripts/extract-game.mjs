@@ -36,10 +36,22 @@ for (let i = 0; i < entries; i++) {
   if (name.startsWith('/') || name.split('/').some(part => part === '..')) {
     throw new Error('Unsafe path in game archive: ' + name);
   }
-  if (zip.readUInt32LE(localOffset) !== 0x04034b50) throw new Error('Invalid ZIP local header: ' + name);
-  const localNameLength = zip.readUInt16LE(localOffset + 26);
-  const localExtraLength = zip.readUInt16LE(localOffset + 28);
-  const dataStart = localOffset + 30 + localNameLength + localExtraLength;
+  // Prefer the local ZIP header when it is valid and agrees with the central directory.
+  // One archived game entry has a damaged local header, while its central-directory
+  // record and compressed payload are intact. In that case the ZIP spec's central
+  // filename length gives the correct payload start (there are no per-file extras).
+  let dataStart;
+  const localHeaderValid = localOffset + 30 <= zip.length && zip.readUInt32LE(localOffset) === 0x04034b50;
+  if (localHeaderValid) {
+    const localNameLength = zip.readUInt16LE(localOffset + 26);
+    const localExtraLength = zip.readUInt16LE(localOffset + 28);
+    const localName = zip.subarray(localOffset + 30, localOffset + 30 + localNameLength).toString('utf8').replace(/\\\\/g, '/');
+    dataStart = localName === name
+      ? localOffset + 30 + localNameLength + localExtraLength
+      : localOffset + 30 + nameLength;
+  } else {
+    dataStart = localOffset + 30 + nameLength;
+  }
   const compressed = zip.subarray(dataStart, dataStart + compressedSize);
   const data = method === 8 ? inflateRawSync(compressed) : method === 0 ? compressed : null;
   if (!data || data.length !== uncompressedSize) throw new Error('Cannot extract game file: ' + name);
