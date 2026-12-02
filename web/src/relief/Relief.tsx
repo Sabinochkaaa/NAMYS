@@ -11,7 +11,7 @@ import './relief.css';
  * NAMYS RELIEF — изолированный игровой модуль (отдельный чанк, свой обработчик ошибок).
  * Не импортирует ничего из модулей обращений и не вызывает их API. Состояние — только в памяти вкладки.
  */
-type Tab = 'free' | 'creator' | 'lab' | 'relax' | 'scene' | 'explosion';
+type Tab = 'free' | 'creator' | 'lab' | 'relax' | 'scene' | 'explosion' | 'arena';
 
 export default function Relief() {
   const { t } = useI18n();
@@ -74,12 +74,12 @@ export default function Relief() {
 
       <div className="wrap">
         <div className="relief-tabs" role="tablist" aria-label={R.title}>
-          {(['free', 'creator', 'lab', 'explosion', 'relax', 'scene'] as Tab[]).map((x) => (
+          {(['free', 'creator', 'arena', 'lab', 'explosion', 'relax', 'scene'] as Tab[]).map((x) => (
             <button key={x} role="tab" type="button" aria-selected={tab === x} onClick={() => pickTab(x)}>{R.modes[x]}</button>
           ))}
         </div>
 
-        <div className={`relief-grid${tab === 'creator' ? ' with-side' : ''}${tab === 'lab' || tab === 'relax' || tab === 'scene' || tab === 'explosion' ? ' with-side narrow' : ''}`}>
+        <div className={`relief-grid${tab === 'creator' ? ' with-side' : ''}${tab === 'lab' || tab === 'relax' || tab === 'scene' || tab === 'explosion' || tab === 'arena' ? ' with-side narrow' : ''}`}>
           <div className="relief-stage">
             <div className="relief-host" ref={host} />
             {gl === 'none' && <div className="relief-nogl" role="alert">{R.noGl}</div>}
@@ -122,6 +122,7 @@ export default function Relief() {
           {tab === 'creator' && <Creator value={char} onApply={applyChar} onFace={(f) => engine.current?.setFace(f)} onFaceTransform={(s, x, y) => engine.current?.setFaceTransform(s, x, y)} onClearFace={() => engine.current?.clearFace()} facePreview={facePreview} setFacePreview={setFacePreview} faceScale={faceScale} setFaceScale={setFaceScale} faceX={faceX} setFaceX={setFaceX} faceY={faceY} setFaceY={setFaceY} />}
           {tab === 'lab' && <Lab engine={engine.current} />}
           {tab === 'explosion' && <ExplosionSide engine={engine.current} />}
+          {tab === 'arena' && <ArenaSide engine={engine.current} onCreate={() => pickTab('creator')} />}
           {tab === 'relax' && (
             <aside className="relief-side glass-light">
               <p>{R.relax.text}</p>
@@ -146,6 +147,23 @@ function Breath() {
     return () => { alive = false; };
   }, []);
   return <div className={`breath ${phase}`} aria-live="polite"><span>{phase === 'in' ? t.relief.relax.inhale : t.relief.relax.exhale}</span></div>;
+}
+
+function ArenaSide({ engine, onCreate }: { engine: ReliefEngine | null; onCreate: () => void }) {
+  const { t } = useI18n();
+  const A = t.relief.arena;
+  return (
+    <aside className="relief-side glass-light arena-side">
+      <span className="arena-kicker">NAMYS · FACE ARENA</span>
+      <h2>{A.title}</h2><p>{A.text}</p>
+      <button type="button" className="btn primary arena-strike" onClick={() => engine?.arenaStrike(1)}>{A.strike}</button>
+      <button type="button" className="btn ghost" onClick={() => engine?.arenaStrike(1.45)}>{A.combo}</button>
+      <button type="button" className="btn ghost" onClick={() => engine?.reset()}>{A.reset}</button>
+      <hr /><p className="small muted">{A.faceNote}</p>
+      <button type="button" className="btn ghost" onClick={onCreate}>{A.faceButton}</button>
+      <p className="hint">{A.note}</p>
+    </aside>
+  );
 }
 
 function ExplosionSide({ engine }: { engine: ReliefEngine | null }) {

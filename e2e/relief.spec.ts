@@ -117,3 +117,16 @@ test('RELIEF: face photo is applied locally and can be removed without upload', 
   await expect(page.locator('.face-preview')).toHaveCount(0);
   expect(apiCalls.filter(p=>p.includes('relief/generate'))).toEqual([]);
 });
+
+test('RELIEF: FACE ARENA запускает физическую волну и сохраняет локальное фото-лицо', async ({ page }) => {
+  await page.goto('/relief');
+  await page.getByRole('tab', { name: 'FACE ARENA' }).click();
+  await expect(page.getByRole('heading', { name: 'Арена столкновений' })).toBeVisible();
+  await page.getByRole('button', { name: 'УДАРНАЯ ВОЛНА' }).click();
+  await page.waitForTimeout(150);
+  const state = await dbg(page);
+  expect(state).not.toBeNull();
+  expect(state!.items).toBeGreaterThanOrEqual(4);
+  await page.getByRole('button', { name: 'Настроить лицо' }).click();
+  await expect(page.getByRole('tab', { name: 'Создать персонажа' })).toHaveAttribute('aria-selected', 'true');
+});

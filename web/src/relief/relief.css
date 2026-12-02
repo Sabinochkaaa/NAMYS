@@ -123,3 +123,14 @@
 .face-upload input[type='file']{display:block;width:100%;padding:9px;border:1px dashed var(--line);border-radius:12px;background:var(--paper);font:inherit;font-size:13px}.face-preview{display:flex;align-items:center;gap:12px}.face-preview img{width:76px;height:76px;object-fit:cover;border-radius:16px;border:1px solid var(--line)}
 
 .face-preview + .slider{margin-top:4px}
+
+/* FACE ARENA */
+.arena-side { background: linear-gradient(160deg, #211226, #39162b 58%, #17152d); color: #fff; border-color: rgba(238, 91, 119, .35); }
+.arena-side h2 { font-size: 22px; letter-spacing: -.02em; }
+.arena-side p { color: rgba(255,255,255,.78); }
+.arena-side .muted, .arena-side .hint { color: rgba(255,255,255,.62); }
+.arena-kicker { color: #ff91a5; font-size: 11px; font-weight: 800; letter-spacing: .16em; }
+.arena-side .arena-strike { background: linear-gradient(110deg, #9f173b, #e33e60); border-color: transparent; box-shadow: 0 10px 30px rgba(198, 33, 75, .3); }
+.arena-side .btn.ghost { color: #fff; border-color: rgba(255,255,255,.22); background: rgba(255,255,255,.07); }
+.arena-side .btn.ghost:hover { background: rgba(255,255,255,.14); }
+.arena-side hr { border-color: rgba(255,255,255,.16); }
