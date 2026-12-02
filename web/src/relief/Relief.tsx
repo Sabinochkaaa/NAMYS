@@ -30,6 +30,8 @@ export default function Relief() {
   const [faceScale, setFaceScale] = useState(1);
   const [faceX, setFaceX] = useState(0);
   const [faceY, setFaceY] = useState(0);
+  const [arenaScore, setArenaScore] = useState(0);
+  const [arenaHits, setArenaHits] = useState(0);
   useEffect(() => () => { if (facePreview) URL.revokeObjectURL(facePreview); }, [facePreview]);
 
   useEffect(() => {
@@ -39,6 +41,7 @@ export default function Relief() {
       const e = new ReliefEngine(host.current!, prefersReducedMotion(), DEFAULT_CHARACTER);
       e.rememberParams(DEFAULT_CHARACTER);
       e.onStats = setStats;
+      e.onArenaScore = (points) => { setArenaScore((v) => v + points); setArenaHits((v) => v + 1); };
       engine.current = e;
       (window as unknown as { __relief?: ReliefEngine }).__relief = e; // для E2E-проверки физики
       setGl('ok');
@@ -57,6 +60,7 @@ export default function Relief() {
     setTab(x);
     const mode: Mode = x === 'lab' ? 'lab' : x === 'relax' ? 'relax' : x === 'scene' ? 'scene' : 'free';
     engine.current?.setMode(mode);
+    engine.current?.setArenaMode(x === 'arena');
   };
   const pickTool = (x: ToolId) => { setTool(x); if (engine.current) engine.current.tool = x; };
 
@@ -122,7 +126,7 @@ export default function Relief() {
           {tab === 'creator' && <Creator value={char} onApply={applyChar} onFace={(f) => engine.current?.setFace(f)} onFaceTransform={(s, x, y) => engine.current?.setFaceTransform(s, x, y)} onClearFace={() => engine.current?.clearFace()} facePreview={facePreview} setFacePreview={setFacePreview} faceScale={faceScale} setFaceScale={setFaceScale} faceX={faceX} setFaceX={setFaceX} faceY={faceY} setFaceY={setFaceY} />}
           {tab === 'lab' && <Lab engine={engine.current} />}
           {tab === 'explosion' && <ExplosionSide engine={engine.current} />}
-          {tab === 'arena' && <ArenaSide engine={engine.current} onCreate={() => pickTab('creator')} />}
+          {tab === 'arena' && <ArenaSide score={arenaScore} hits={arenaHits} onReset={() => { setArenaScore(0); setArenaHits(0); engine.current?.resetArena(); }} onCreate={() => pickTab('creator')} />}
           {tab === 'relax' && (
             <aside className="relief-side glass-light">
               <p>{R.relax.text}</p>
@@ -149,21 +153,14 @@ function Breath() {
   return <div className={`breath ${phase}`} aria-live="polite"><span>{phase === 'in' ? t.relief.relax.inhale : t.relief.relax.exhale}</span></div>;
 }
 
-function ArenaSide({ engine, onCreate }: { engine: ReliefEngine | null; onCreate: () => void }) {
-  const { t } = useI18n();
-  const A = t.relief.arena;
-  return (
-    <aside className="relief-side glass-light arena-side">
-      <span className="arena-kicker">NAMYS · FACE ARENA</span>
-      <h2>{A.title}</h2><p>{A.text}</p>
-      <button type="button" className="btn primary arena-strike" onClick={() => engine?.arenaStrike(1)}>{A.strike}</button>
-      <button type="button" className="btn ghost" onClick={() => engine?.arenaStrike(1.45)}>{A.combo}</button>
-      <button type="button" className="btn ghost" onClick={() => engine?.reset()}>{A.reset}</button>
-      <hr /><p className="small muted">{A.faceNote}</p>
-      <button type="button" className="btn ghost" onClick={onCreate}>{A.faceButton}</button>
-      <p className="hint">{A.note}</p>
-    </aside>
-  );
+function ArenaSide({ score, hits, onReset, onCreate }: { score: number; hits: number; onReset: () => void; onCreate: () => void }) {
+  const { t } = useI18n(); const A = t.relief.arena;
+  return <aside className="relief-side glass-light arena-side">
+    <span className="arena-kicker">NAMYS · BLUE ARENA</span><h2>{A.title}</h2><p>{A.text}</p>
+    <div className="arena-score"><div><small>{A.score}</small><strong>{score}</strong></div><div><small>{A.hits}</small><strong>{hits}</strong></div></div>
+    <p className="arena-tip">{A.tip}</p><button type="button" className="btn primary arena-strike" onClick={onReset}>{A.restart}</button>
+    <hr/><p className="small muted">{A.faceNote}</p><button type="button" className="btn ghost" onClick={onCreate}>{A.faceButton}</button><p className="hint">{A.note}</p>
+  </aside>;
 }
 
 function ExplosionSide({ engine }: { engine: ReliefEngine | null }) {

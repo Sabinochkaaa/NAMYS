@@ -32,6 +32,11 @@ export class ReliefEngine {
   private raf = 0;
   private disposed = false;
   private faceTexture: THREE.Texture | null = null;
+  private arenaMode = false;
+  private arenaGroup = new THREE.Group();
+  private arenaTargets: THREE.Group[] = [];
+  private arenaDarts = new THREE.Group();
+  onArenaScore: (points: number) => void = () => {};
   private paintSplats: THREE.Group[] = [];
   private readonly paintGeometry = new THREE.CircleGeometry(1, 20);
   private readonly paintMaterial = new THREE.MeshBasicMaterial({ color: '#B51235', transparent: true, opacity: 0.84, depthWrite: false, side: THREE.DoubleSide });
@@ -169,6 +174,9 @@ export class ReliefEngine {
     this.scene.add(this.points);
 
     this.scene.add(this.charRoot);
+    this.scene.add(this.arenaGroup);
+    this.scene.add(this.arenaDarts);
+    this.buildArenaTargets();
     const ropeGeometry = new THREE.BufferGeometry();
     ropeGeometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3));
     this.ropeLine = new THREE.Line(ropeGeometry, new THREE.LineBasicMaterial({ color: '#D98783', linewidth: 3 }));
@@ -304,6 +312,7 @@ export class ReliefEngine {
       this.faceTexture = faceTexture;
       this.parts.face.setPhoto(faceTexture);
       this.applyFaceTransform();
+      this.updateArenaFace();
     }, undefined, () => {
       if (this.faceObjectUrl === url) this.faceObjectUrl = null;
       URL.revokeObjectURL(url);
@@ -331,9 +340,27 @@ export class ReliefEngine {
     this.faceTexture?.dispose();
     this.faceTexture = null;
     this.parts.face.setPhoto(null);
+    this.updateArenaFace();
     if (this.faceObjectUrl) URL.revokeObjectURL(this.faceObjectUrl);
     this.faceObjectUrl = null;
   }
+
+  private buildArenaTargets() {
+    this.arenaGroup.clear(); this.arenaTargets=[];
+    const make=(x:number,y:number,scale:number,moving:boolean)=>{
+      const t=new THREE.Group();t.position.set(x,y,-1.55);t.scale.setScalar(scale);t.userData.moving=moving;t.userData.baseX=x;
+      const rim=new THREE.Mesh(new THREE.CylinderGeometry(.78,.78,.12,48),new THREE.MeshStandardMaterial({color:'#153b68',metalness:.8,roughness:.22}));rim.rotation.x=Math.PI/2;t.add(rim);
+      const face=new THREE.Mesh(new THREE.CircleGeometry(.7,64),new THREE.MeshBasicMaterial({color:'#e8f7ff'}));face.position.z=.071;face.userData.arenaFace=true;t.add(face);
+      for(const q of [{r:.59,c:'#12c8ef',w:.045},{r:.43,c:'#f2f8ff',w:.035},{r:.27,c:'#11a6df',w:.035},{r:.12,c:'#ffb84d',w:.045}]){const m=new THREE.Mesh(new THREE.TorusGeometry(q.r,q.w,10,64),new THREE.MeshBasicMaterial({color:q.c}));m.position.z=.09;t.add(m);}
+      const bull=new THREE.Mesh(new THREE.CircleGeometry(.065,32),new THREE.MeshBasicMaterial({color:'#ff496c'}));bull.position.z=.095;t.add(bull);
+      t.traverse(o=>{if((o as THREE.Mesh).isMesh)o.userData.arenaTarget=t;});this.arenaGroup.add(t);this.arenaTargets.push(t);
+    };
+    make(0,1.75,1.05,false);make(-1.65,2.05,.58,true);make(1.65,1.45,.58,true);this.updateArenaFace();this.arenaGroup.visible=false;
+  }
+  private updateArenaFace(){this.arenaGroup.traverse(o=>{const m=o as THREE.Mesh;if(m.isMesh&&m.userData.arenaFace){const mat=m.material as THREE.MeshBasicMaterial;mat.map=this.faceTexture;mat.color.set(this.faceTexture?'#ffffff':'#e8f7ff');mat.needsUpdate=true;}});}
+  setArenaMode(enabled:boolean){this.arenaMode=enabled;this.arenaGroup.visible=enabled;this.charRoot.visible=!enabled;this.arenaDarts.visible=enabled;if(enabled){this.scene.background=new THREE.Color('#06172f');this.scene.fog=new THREE.Fog('#06172f',10,24);this.floorMat.color.set('#102b4b');this.hemi.color.set('#8bdfff');this.hemi.groundColor.set('#07172e');this.key.color.set('#c8f5ff');this.key.intensity=2.8;}else{this.key.color.set('#ffffff');this.key.intensity=2.4;this.setEnv('studio');}}
+  resetArena(){this.arenaDarts.clear();}
+  private throwArenaDart(hit:THREE.Intersection){if(!hit.object.userData.arenaTarget)return;const target=hit.object.userData.arenaTarget as THREE.Group;const p=target.worldToLocal(hit.point.clone()),d=Math.hypot(p.x,p.y);const score=d<.13?100:d<.29?75:d<.45?50:d<.62?25:10;this.onArenaScore(score);const dart=new THREE.Group();const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.012,.018,.48,8),new THREE.MeshStandardMaterial({color:'#d9e8f4',metalness:.85,roughness:.25}));shaft.rotation.x=Math.PI/2;const tip=new THREE.Mesh(new THREE.ConeGeometry(.035,.13,8),new THREE.MeshStandardMaterial({color:'#ffb84d'}));tip.rotation.x=-Math.PI/2;tip.position.z=-.28;dart.add(shaft,tip);dart.position.copy(hit.point);dart.position.z+=.12;dart.rotation.z=(Math.random()-.5)*.18;dart.rotation.y=Math.PI;this.arenaDarts.add(dart);if(this.effects)this.burst(hit.point,10,['#19d8ff','#b7f5ff','#ffbf5b'],1.8);this.audio.play('pop',.7);}
 
   // ======================= режимы и окружение =======================
   setMode(m: Mode) {
@@ -413,6 +440,7 @@ export class ReliefEngine {
   private onDown = (e: PointerEvent) => {
     this.audio.play('pop', 0); // разблокировка аудио первым жестом
     this.setPointer(e);
+    if(this.arenaMode){const hit=this.ray.intersectObjects(this.arenaTargets.flatMap(t=>t.children),false).find(h=>h.object.userData.arenaTarget);if(hit)this.throwArenaDart(hit);return;}
     this.down = { x: e.clientX, y: e.clientY, t: performance.now() };
     this.hold = true;
     (e.target as Element).setPointerCapture?.(e.pointerId);
@@ -726,6 +754,7 @@ export class ReliefEngine {
     this.world.step(1 / 60, dt * ts, 4);
     this.syncMeshes();
     this.animateFace(now);
+    if(this.arenaMode)this.arenaTargets.forEach((t,i)=>{if(t.userData.moving)t.position.x=(t.userData.baseX as number)+Math.sin(now/(850+i*180))*.38;});
     this.updateParticles(dt * ts);
     if (this.mode === 'relax' && now - this.lastBubble > 1600 && this.items.filter((i) => i.float).length < 10) {
       this.lastBubble = now;
