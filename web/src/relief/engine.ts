@@ -32,6 +32,9 @@ export class ReliefEngine {
   private raf = 0;
   private disposed = false;
   private faceTexture: THREE.Texture | null = null;
+  private paintSplats: THREE.Group[] = [];
+  private readonly paintGeometry = new THREE.CircleGeometry(1, 20);
+  private readonly paintMaterial = new THREE.MeshBasicMaterial({ color: '#B51235', transparent: true, opacity: 0.84, depthWrite: false, side: THREE.DoubleSide });
   private faceObjectUrl: string | null = null;
   private faceLoadId = 0;
   private faceScale = 1;
@@ -192,6 +195,7 @@ export class ReliefEngine {
     for (const b of Object.values(this.bodies)) this.world.removeBody(b);
     for (const c of [...this.world.constraints]) if (c !== this.drag?.constraint) this.world.removeConstraint(c);
     this.charRoot.clear();
+    this.paintSplats = [];
     this.meshFor.clear();
     this.hatMesh = null;
     this.baseExpression = p.expression;
@@ -283,10 +287,22 @@ export class ReliefEngine {
     this.faceObjectUrl = url;
     new THREE.TextureLoader().load(url, (texture) => {
       if (this.disposed || loadId !== this.faceLoadId) { texture.dispose(); URL.revokeObjectURL(url); return; }
-      texture.colorSpace = THREE.SRGBColorSpace;
+      // Crop to the portrait-shaped face window before mapping, preserving the photo's proportions.
+      const image = texture.image as HTMLImageElement;
+      const canvas = document.createElement('canvas');
+      canvas.width = 640; canvas.height = 520;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) { texture.dispose(); URL.revokeObjectURL(url); return; }
+      const scale = Math.max(canvas.width / image.width, canvas.height / image.height);
+      const sw = canvas.width / scale, sh = canvas.height / scale;
+      const sx = (image.width - sw) / 2, sy = (image.height - sh) / 2;
+      ctx.drawImage(image, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+      texture.dispose();
+      const faceTexture = new THREE.CanvasTexture(canvas);
+      faceTexture.colorSpace = THREE.SRGBColorSpace;
       this.faceTexture?.dispose();
-      this.faceTexture = texture;
-      this.parts.face.setPhoto(texture);
+      this.faceTexture = faceTexture;
+      this.parts.face.setPhoto(faceTexture);
       this.applyFaceTransform();
     }, undefined, () => {
       if (this.faceObjectUrl === url) this.faceObjectUrl = null;
@@ -654,8 +670,33 @@ export class ReliefEngine {
       const c = e.contact;
       const bi = c.bi;
       const p = new THREE.Vector3(bi.position.x + c.ri.x, bi.position.y + c.ri.y, bi.position.z + c.ri.z);
-      // Мультяшная красная краска, без реалистичных ран.
+      // Мультяшная красная краска: брызги и стойкие пятна на ткани куклы.
       this.burst(p, Math.min(42, 16 + Math.floor(v * 3)), ['#9E1835', '#C82043', '#E7475F', '#F47C83', '#FFF0E9'], Math.min(6, 2 + v * 0.38));
+      const partName = Object.keys(this.bodies).find((name) => this.bodies[name] === hitBody);
+      const partRoot = partName ? (this.parts as unknown as Record<string, THREE.Group>)[partName] : null;
+      if (partRoot && this.paintSplats.length < 28) {
+        partRoot.updateMatrixWorld(true);
+        const localPoint = partRoot.worldToLocal(p.clone());
+        const localNormal = new THREE.Vector3(e.body.position.x - hitBody.position.x, e.body.position.y - hitBody.position.y, e.body.position.z - hitBody.position.z).normalize();
+        const worldQuat = partRoot.getWorldQuaternion(new THREE.Quaternion());
+        localNormal.applyQuaternion(worldQuat.invert()).normalize();
+        const splat = new THREE.Group();
+        splat.position.copy(localPoint).addScaledVector(localNormal, 0.012);
+        splat.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), localNormal);
+        const radius = 0.055 + Math.random() * 0.075;
+        const center = new THREE.Mesh(this.paintGeometry, this.paintMaterial);
+        center.scale.set(radius, radius * (0.65 + Math.random() * 0.55), 1);
+        splat.add(center);
+        for (let i = 0; i < 5; i++) {
+          const drop = new THREE.Mesh(this.paintGeometry, this.paintMaterial);
+          const a = Math.random() * Math.PI * 2, d = radius * (0.65 + Math.random() * 1.15), r = radius * (0.12 + Math.random() * 0.24);
+          drop.position.set(Math.cos(a) * d, Math.sin(a) * d, 0.001 + i * 0.0001);
+          drop.scale.set(r, r * (0.7 + Math.random() * 0.5), 1);
+          splat.add(drop);
+        }
+        partRoot.add(splat);
+        this.paintSplats.push(splat);
+      }
     }
   }
 
