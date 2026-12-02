@@ -28,8 +28,8 @@ export interface CharacterParams {
 }
 
 export const DEFAULT_CHARACTER: CharacterParams = {
-  name: 'Мамық', role: 'none', species: 'kid', skin: '#F6D3C4', hair: 'curly', hairColor: '#F4B6B9',
-  outfit: '#F4C7D3', accent: '#F3E19A', pants: '#CFE3F2', shoes: '#F2B8C6', expression: 'smile', glasses: false, hat: 'none', style: 'soft',
+  name: 'Шовчик', role: 'none', species: 'kid', skin: '#E8BFA7', hair: 'short', hairColor: '#4A2B28',
+  outfit: '#8D354A', accent: '#F2D6A2', pants: '#34445A', shoes: '#A94B59', expression: 'neutral', glasses: false, hat: 'none', style: 'soft',
 };
 
 export interface Parts {
@@ -73,10 +73,19 @@ export function buildCharacter(p: CharacterParams): Parts {
   const shoes = mat(p.shoes, p.style);
 
   // ---------- голова ----------
-  const headMesh = new THREE.Mesh(new THREE.SphereGeometry(DIM.headR, 40, 32), skin);
+  const headMesh = new THREE.Mesh(new THREE.SphereGeometry(DIM.headR, 48, 36), skin);
   headMesh.scale.set(1, 0.94, 0.96);
   headMesh.castShadow = true;
   const head = group(headMesh);
+  head.scale.set(0.94, 1.06, 0.92);
+  // Отдельная UV-поверхность лица повторяет форму головы, а не растягивает фото по всей сфере.
+  const photoMaterial = new THREE.MeshStandardMaterial({ color: '#FFFFFF', roughness: 0.92, metalness: 0 });
+  const photoPatch = new THREE.Mesh(new THREE.SphereGeometry(DIM.headR + 0.012, 48, 32, Math.PI / 4, Math.PI / 2, Math.PI / 3, Math.PI / 3), photoMaterial);
+  photoPatch.scale.copy(headMesh.scale);
+  photoPatch.visible = false;
+  photoPatch.renderOrder = 2;
+  head.add(photoPatch);
+  const facialFeatures: THREE.Object3D[] = [];
 
   // щёки
   const blushMat = new THREE.MeshBasicMaterial({ color: '#F29AA8', transparent: true, opacity: 0.45 });
@@ -85,6 +94,7 @@ export function buildCharacter(p: CharacterParams): Parts {
     b.position.set(s * 0.22, -0.07, 0.355);
     b.rotation.y = s * 0.55;
     head.add(b);
+    facialFeatures.push(b);
   }
 
   // глаза
@@ -108,6 +118,7 @@ export function buildCharacter(p: CharacterParams): Parts {
     lid.position.z = 0.005;
     root.add(white, pupil, lid);
     head.add(root);
+    facialFeatures.push(root);
     eyes.push({ root, pupil, lid });
   }
   // брови
@@ -117,6 +128,7 @@ export function buildCharacter(p: CharacterParams): Parts {
     b.rotation.z = Math.PI / 2;
     b.position.set(s * 0.14, 0.13, 0.36);
     head.add(b);
+    facialFeatures.push(b);
     return b;
   });
 
@@ -135,11 +147,12 @@ export function buildCharacter(p: CharacterParams): Parts {
   laugh.scale.set(1, 0.9, 0.45);
   laugh.position.set(0, -0.1, 0.37);
   head.add(smile, open, flat, laugh);
+  facialFeatures.push(smile, open, flat, laugh);
 
   // нос
   const nose = new THREE.Mesh(new THREE.SphereGeometry(0.035, 16, 12), mat(new THREE.Color(p.skin).offsetHSL(0, 0.1, -0.05).getStyle(), p.style));
   nose.position.set(0, -0.04, 0.41);
-  if (p.species !== 'robot') head.add(nose);
+  if (p.species !== 'robot') { head.add(nose); facialFeatures.push(nose); }
 
   // ---------- вид ----------
   const hairMat = mat(p.hairColor, p.style, { sheen: 1 });
@@ -168,8 +181,8 @@ export function buildCharacter(p: CharacterParams): Parts {
     const curls = new THREE.Group();
     const rnd = mulberry(7);
     if (p.hair === 'curly') {
-      const geo = new THREE.TorusGeometry(0.07, 0.04, 10, 18);
-      for (let i = 0; i < 70; i++) {
+      const geo = new THREE.SphereGeometry(0.062, 14, 10);
+      for (let i = 0; i < 46; i++) {
         const theta = rnd() * Math.PI * 2;
         const phi = rnd() * 1.25;
         const r = DIM.headR + 0.06 + rnd() * 0.04;
@@ -178,6 +191,7 @@ export function buildCharacter(p: CharacterParams): Parts {
         const pos = new THREE.Vector3().setFromSphericalCoords(r, phi + back * 0.5 * rnd(), theta);
         if (pos.z > 0.18 && pos.y < 0.2) continue; // открываем лицо
         c.position.copy(pos);
+        c.scale.set(1, 0.82, 0.9);
         c.lookAt(0, 0, 0);
         c.rotateZ(rnd() * 3);
         c.castShadow = true;
@@ -275,12 +289,18 @@ export function buildCharacter(p: CharacterParams): Parts {
     seam,
     stuffing,
     face: {
-      setPhoto(texture) { const material = headMesh.material as THREE.MeshPhysicalMaterial; material.map = texture; material.color.set(texture ? '#FFFFFF' : p.skin); material.needsUpdate = true; },
+      setPhoto(texture) {
+        photoMaterial.map = texture;
+        photoMaterial.needsUpdate = true;
+        photoPatch.visible = Boolean(texture);
+        facialFeatures.forEach((feature) => { feature.visible = !texture; });
+      },
       setExpression(e) {
-        smile.visible = e === 'smile';
-        open.visible = e === 'surprised';
-        flat.visible = e === 'neutral' || e === 'sleepy';
-        laugh.visible = e === 'laugh';
+        const photoOn = photoPatch.visible;
+        smile.visible = !photoOn && e === 'smile';
+        open.visible = !photoOn && e === 'surprised';
+        flat.visible = !photoOn && (e === 'neutral' || e === 'sleepy');
+        laugh.visible = !photoOn && e === 'laugh';
         const lidY = e === 'sleepy' ? 0.55 : e === 'laugh' ? 0.4 : 0;
         for (const ey of eyes) ey.lid.userData.base = lidY;
         brows.forEach((b, i) => { b.position.y = e === 'surprised' ? 0.17 : 0.13; b.rotation.z = Math.PI / 2 + (e === 'neutral' ? (i ? 0.15 : -0.15) : 0); });
@@ -289,7 +309,7 @@ export function buildCharacter(p: CharacterParams): Parts {
         for (const ey of eyes) {
           const base = (ey.lid.userData.base as number) ?? 0;
           const k = Math.max(base, v);
-          ey.lid.visible = k > 0.02;
+          ey.lid.visible = !photoPatch.visible && k > 0.02;
           ey.lid.rotation.x = -Math.PI / 2 + (1 - k) * -1.1;
         }
       },
