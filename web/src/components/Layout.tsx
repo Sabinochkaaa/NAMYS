@@ -1,4 +1,5 @@
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
+import { useA11y } from '../lib/a11y';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { LANGS, useI18n } from '../i18n';
 import { useConfig } from '../config';
@@ -6,6 +7,7 @@ import { isTelegram } from '../lib/telegram';
 import { quickExit } from '../lib/memory';
 import { Logo } from './Logo';
 import { A11yMenu, HoverReader } from './A11yPanel';
+const VoiceAssistant = lazy(() => import('./VoiceAssistant').then((m) => ({ default: m.VoiceAssistant })));
 
 export function Header() {
   const { t, lang, setLang } = useI18n();
@@ -95,10 +97,16 @@ export function Layout() {
       <a href="#main" className="skip">{t.skip}</a>
       {testMode && <div className="test-banner" role="note"><div className="wrap">{t.testBanner}</div></div>}
       <HoverReader />
+      <Voice />
       <Header />
       <main id="main" tabIndex={-1} key={pathname} className="page-enter site"><Outlet /></main>
       <Footer />
       <MobileBar />
     </>
   );
+}
+
+function Voice() {
+  const { prefs } = useA11y();
+  return prefs.voice ? <Suspense fallback={null}><VoiceAssistant /></Suspense> : null;
 }

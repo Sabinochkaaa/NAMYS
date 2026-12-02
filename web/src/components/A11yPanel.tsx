@@ -27,13 +27,16 @@ export function A11yMenu() {
 
   return (
     <div className="a11y-wrap" ref={wrap}>
-      <button ref={btn} type="button" className={`a11y-ico${prefs.read || vision ? ' on' : ''}`} aria-label={A.button} title={A.button} aria-expanded={open} aria-controls="a11y-menu" onClick={() => setOpen(!open)}>
+      <button ref={btn} type="button" className={`a11y-ico${prefs.read || vision || prefs.voice ? ' on' : ''}`} aria-label={A.button} title={A.button} aria-expanded={open} aria-controls="a11y-menu" onClick={() => setOpen(!open)}>
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="4.5" r="2" fill="currentColor" /><path d="M4 8.5c2.6.7 5.3 1 8 1s5.4-.3 8-1M12 9.5V14m0 0-3.2 7M12 14l3.2 7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
       </button>
       {open && (
         <div className="a11y-menu" id="a11y-menu" role="group" aria-label={A.button}>
           <button type="button" role="switch" aria-checked={prefs.read} onClick={() => { if (prefs.read) stopSpeech(); set({ read: !prefs.read }); }}>
             <span><b>{A.read}</b><small>{speechSupported() ? A.readHint : A.noVoice}</small></span><i aria-hidden="true" />
+          </button>
+          <button type="button" role="switch" aria-checked={prefs.voice} onClick={() => { set({ voice: !prefs.voice, read: false }); setOpen(false); }}>
+            <span><b>{A.voice}</b><small>{A.voiceHint}</small></span><i aria-hidden="true" />
           </button>
           <button type="button" role="switch" aria-checked={vision} onClick={() => set(vision ? { big: false, contrast: false, calm: false } : { big: true, contrast: true, calm: true })}>
             <span><b>{A.vision}</b><small>{A.visionHint}</small></span><i aria-hidden="true" />

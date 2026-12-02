@@ -5,8 +5,8 @@ import { onWipe } from './memory';
  * Режим доступности: крупный текст, высокий контраст, без анимаций, озвучка, простой язык.
  * Включается двумя кнопками в шапке; настройки живут только в памяти вкладки.
  */
-export type A11y = { big: boolean; contrast: boolean; calm: boolean; read: boolean; simple: boolean };
-const OFF: A11y = { big: false, contrast: false, calm: false, read: false, simple: false };
+export type A11y = { big: boolean; contrast: boolean; calm: boolean; read: boolean; simple: boolean; voice: boolean };
+const OFF: A11y = { big: false, contrast: false, calm: false, read: false, simple: false, voice: false };
 
 const Ctx = createContext<{ prefs: A11y; set: (p: Partial<A11y>) => void }>({ prefs: OFF, set: () => {} });
 
@@ -59,7 +59,7 @@ export function speak(text: string, lang: 'kk' | 'ru', opts: { rate?: number; on
     u.lang = voice?.lang ?? (lang === 'kk' ? 'kk-KZ' : 'ru-RU');
     if (voice) u.voice = voice;
     u.rate = opts.rate ?? 0.95;
-    if (i === list.length - 1) u.onend = () => opts.onEnd?.();
+    if (i === list.length - 1) { u.onend = () => opts.onEnd?.(); u.onerror = () => opts.onEnd?.(); }
     speechSynthesis.speak(u);
   });
   return true;

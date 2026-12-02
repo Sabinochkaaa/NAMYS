@@ -7,7 +7,10 @@ COPY web/package.json web/
 RUN npm ci --no-audit --no-fund
 COPY server server
 COPY web web
-RUN npm run build && npm prune --omit=dev
+RUN npm run build
+# голосовой помощник: официальная модель Vosk (≈45 МБ) скачивается при сборке и раздаётся с нашего сервера
+RUN node web/scripts/fetch-voice-model.mjs
+RUN npm prune --omit=dev
 
 # ---------- запуск ----------
 FROM node:22-bookworm-slim

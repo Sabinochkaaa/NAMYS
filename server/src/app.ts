@@ -75,12 +75,14 @@ export async function buildApp({ telegram = true, logger = true, logStream }: { 
 
   app.addHook('onSend', async (req, reply) => {
     const isAdmin = isStaffPath(req.url) || (config.adminHost !== null && hostOf(req) === config.adminHost);
-    reply.header('content-security-policy', isAdmin ? CSP_ADMIN : CSP_PUBLIC);
+    // воркер распознавания речи (Vosk/Emscripten) требует 'unsafe-eval' — только внутри изолированного воркера
+    const isVoiceWorker = req.url.split('?')[0] === '/voice/vosk-worker.js';
+    reply.header('content-security-policy', isVoiceWorker ? "default-src 'none'; script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval'; connect-src 'self'" : isAdmin ? CSP_ADMIN : CSP_PUBLIC);
     reply.header('strict-transport-security', 'max-age=63072000; includeSubDomains; preload');
     reply.header('referrer-policy', 'no-referrer');
     reply.header('x-content-type-options', 'nosniff');
     reply.header('cross-origin-opener-policy', 'same-origin');
-    reply.header('permissions-policy', 'geolocation=(), camera=(), microphone=(), display-capture=(), usb=(), serial=(), hid=(), payment=(), idle-detection=(), clipboard-read=(), interest-cohort=(), browsing-topics=(), private-state-token-issuance=()');
+    reply.header('permissions-policy', 'geolocation=(), camera=(), microphone=(self), display-capture=(), usb=(), serial=(), hid=(), payment=(), idle-detection=(), clipboard-read=(), interest-cohort=(), browsing-topics=(), private-state-token-issuance=()');
     // ресурсы сайта нельзя встроить с чужого сайта (утечка факта посещения через кэш/тайминг), DNS-предзагрузка выключена
     reply.header('cross-origin-resource-policy', 'same-origin');
     reply.header('x-dns-prefetch-control', 'off');

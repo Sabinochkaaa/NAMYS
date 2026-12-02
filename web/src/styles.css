@@ -488,3 +488,21 @@ html.a11y-contrast .header { background: #fff; border-bottom: 2px solid #000; }
 html.a11y-contrast .notice.warn { background: #FFF3D6; color: #000; border: 2px solid #000; }
 html.a11y-contrast .notice.info { border: 2px solid #000; color: #000; }
 html.a11y-calm *, html.a11y-calm *::before, html.a11y-calm *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+
+/* голосовой помощник */
+.voice {
+  position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 45; width: min(360px, calc(100vw - 32px));
+  background: var(--ink); color: #EEF0F5; border-radius: 20px; padding: 14px 16px 12px; box-shadow: 0 24px 60px -20px rgba(33, 23, 71, .6);
+}
+.voice-top { display: flex; align-items: center; gap: 10px; }
+.voice-top b { font-size: 15px; color: #fff; flex: 1; }
+.voice-dot { width: 12px; height: 12px; border-radius: 50%; background: #8C8AA6; flex: none; }
+.voice-ready .voice-dot { background: #46D3C9; box-shadow: 0 0 0 0 rgba(70, 211, 201, .6); animation: vpulse 1.6s infinite; }
+.voice-speaking .voice-dot { background: #FFD27A; }
+.voice-error .voice-dot, .voice-nomodel .voice-dot { background: #F08A8A; }
+@keyframes vpulse { to { box-shadow: 0 0 0 12px rgba(70, 211, 201, 0); } }
+.voice-x { width: 32px; height: 32px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .3); background: none; color: #fff; font-size: 20px; line-height: 1; cursor: pointer; }
+.voice-prompt { margin: 10px 0 0; font-size: 15px; line-height: 1.45; color: #fff; max-height: 9.5em; overflow: auto; }
+.voice-heard { margin: 8px 0 0; font-size: 14px; color: #9FE6E0; font-style: italic; }
+.voice-note { margin: 10px 0 0; font-size: 12px; color: #A9A7BC; }
+@media (max-width: 1000px) { .voice { bottom: calc(84px + env(safe-area-inset-bottom)); } }

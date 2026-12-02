@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "node scripts/vosk-worker.mjs && tsc -b && vite build",
     "typecheck": "tsc -b"
   },
   "dependencies": {
@@ -20,7 +20,8 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.7",
-    "three": "^0.187.0"
+    "three": "^0.187.0",
+    "vosk-browser": "^0.0.8"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

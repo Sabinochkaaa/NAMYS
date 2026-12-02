@@ -10,6 +10,7 @@ import { onWipe } from '../lib/memory';
 import { isTelegram, openExternal } from '../lib/telegram';
 import { makeMemo } from '../lib/memo';
 import { ACCEPT, ALLOWED_EXT, CATEGORIES, REGIONS } from '../constants';
+import { bridge } from '../lib/voiceBridge';
 
 /*
  * Подача обращения (ТЗ v2.0, п. 4.1): вводная → 4 шага → сводка → код и фраза.
@@ -178,6 +179,18 @@ export default function Report() {
       setBusy('');
     }
   }
+
+  // голосовой помощник видит состояние формы и может её заполнять (только в этой вкладке, в памяти)
+  useEffect(() => {
+    bridge.current = {
+      started, step, busy, formError, errors: errors as Record<string, string | undefined>, draft: d,
+      submitted: submitted ? { code: submitted.code, phrase: submitted.phrase } : null,
+      start: () => setStarted(true),
+      set: (k, v) => set(k as keyof Draft, v as never),
+      go, submit: () => { void submit(); },
+    };
+  });
+  useEffect(() => () => { bridge.current = null; }, []);
 
   if (submitted) {
     return <DoneScreen sub={submitted} files={files} onRetry={(items) => uploadAll(submitted.uploadToken, items)} headingRef={top} />;

@@ -9,3 +9,5 @@ tools/hero-video/frames/
 tools/hero-video/three
 test-results/
 playwright-report/
+web/public/models/
+web/public/voice/
