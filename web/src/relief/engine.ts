@@ -108,7 +108,7 @@ export class ReliefEngine {
     this.renderer.domElement.style.touchAction = 'none';
     host.appendChild(this.renderer.domElement);
 
-    this.camera.position.set(0, 1.55, 6.4);
+    this.camera.position.set(0, 1.55, 5.55);
     this.camera.lookAt(0, 1.15, 0);
 
     // свет
@@ -436,7 +436,14 @@ export class ReliefEngine {
       if (this.down) {
         const dt = Math.max(16, performance.now() - this.down.t);
         const speed = Math.hypot(e.clientX - this.down.x, e.clientY - this.down.y) / dt;
-        if (speed > 1.2 && this.drag.isChar) { this.knock(1.6); this.audio.play('whoosh', 0.6); }
+        if (speed > 1.2 && this.drag.isChar) {
+          const vx = THREE.MathUtils.clamp((e.clientX - this.down.x) / dt * 34, -13, 13);
+          const vy = THREE.MathUtils.clamp(-(e.clientY - this.down.y) / dt * 34, -13, 13);
+          this.drag.body.velocity.x += vx;
+          this.drag.body.velocity.y += vy;
+          this.knock(2.4);
+          this.audio.play('whoosh', 0.75);
+        }
       }
       this.drag = null;
     }
@@ -490,10 +497,10 @@ export class ReliefEngine {
       b.velocity.set(d.x * speed, d.y * speed + 1.5, d.z * speed);
     };
     switch (t) {
-      case 'pillow': { const it = this.addItem('pillow', p); toward(it.body, 7); this.audio.play('whoosh', 0.3); break; }
-      case 'plush': { const it = this.addItem('plush', p); toward(it.body, 7); break; }
-      case 'duck': { const it = this.addItem('duck', p); toward(it.body, 6); this.audio.play('squeak', 0.4); break; }
-      case 'ball': { const it = this.addItem('ball', p); toward(it.body, 9); break; }
+      case 'pillow': { const it = this.addItem('pillow', p); toward(it.body, 10); this.audio.play('whoosh', 0.3); break; }
+      case 'plush': { const it = this.addItem('plush', p); toward(it.body, 10); break; }
+      case 'duck': { const it = this.addItem('duck', p); toward(it.body, 9); this.audio.play('squeak', 0.4); break; }
+      case 'ball': { const it = this.addItem('ball', p); toward(it.body, 13); break; }
       case 'blocks': for (let i = 0; i < 3; i++) { const it = this.addItem('blocks', p.clone().add(new THREE.Vector3((i - 1) * 0.3, i * 0.25, 0))); toward(it.body, 5); } break;
       case 'bubbles': for (let i = 0; i < 6; i++) this.addItem('bubbles', p.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.8, Math.random() * 0.5, (Math.random() - 0.5) * 0.4))); this.audio.play('bubble', 0.4); break;
       case 'trampoline': this.placeTrampoline(p.x); break;
@@ -634,13 +641,21 @@ export class ReliefEngine {
     const v = Math.abs(e.contact.getImpactVelocityAlongNormal());
     if (v < 1.5) return;
     this.setExpression(v > 5 ? 'surprised' : 'laugh', 900);
-    if (v > 4) this.knock(Math.min(2.2, v / 4));
+    const hitBody = e.contact.bi === e.body ? e.contact.bj : e.contact.bi;
+    const away = new CANNON.Vec3(hitBody.position.x - e.body.position.x, hitBody.position.y - e.body.position.y, hitBody.position.z - e.body.position.z);
+    if (away.lengthSquared() > 0.0001) {
+      away.normalize();
+      const impulse = Math.min(5.5, 1.2 + v * 0.62);
+      hitBody.applyImpulse(new CANNON.Vec3(away.x * impulse, away.y * impulse + 0.35, away.z * impulse));
+    }
+    if (v > 2.5) this.knock(Math.min(3.5, 0.8 + v / 2.8));
     this.calm += 1;
     if (this.effects && !this.reduced) {
       const c = e.contact;
       const bi = c.bi;
       const p = new THREE.Vector3(bi.position.x + c.ri.x, bi.position.y + c.ri.y, bi.position.z + c.ri.z);
-      this.burst(p, 6, ['#ffffff', '#FFE08A'], 1.5);
+      // Мультяшная красная краска, без реалистичных ран.
+      this.burst(p, Math.min(42, 16 + Math.floor(v * 3)), ['#9E1835', '#C82043', '#E7475F', '#F47C83', '#FFF0E9'], Math.min(6, 2 + v * 0.38));
     }
   }
 
