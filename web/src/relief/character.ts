@@ -28,8 +28,8 @@ export interface CharacterParams {
 }
 
 export const DEFAULT_CHARACTER: CharacterParams = {
-  name: 'Мамық', role: 'none', species: 'kid', skin: '#F6D3C4', hair: 'curly', hairColor: '#F4B6B9',
-  outfit: '#F4C7D3', accent: '#F3E19A', pants: '#CFE3F2', shoes: '#F2B8C6', expression: 'smile', glasses: false, hat: 'none', style: 'soft',
+  name: 'Шовик', role: 'none', species: 'bear', skin: '#B77A57', hair: 'none', hairColor: '#34252A',
+  outfit: '#343044', accent: '#E45A4F', pants: '#454052', shoes: '#A94C48', expression: 'neutral', glasses: false, hat: 'none', style: 'soft',
 };
 
 export interface Parts {
@@ -39,6 +39,7 @@ export interface Parts {
   face: Face;
   seam: THREE.Group;
   stuffing: THREE.Group;
+  paint: THREE.Group;
 }
 export interface Face { setExpression(e: Expression): void; blink(v: number): void; look(x: number, y: number): void; setPhoto(texture: THREE.Texture | null): void }
 
@@ -73,18 +74,39 @@ export function buildCharacter(p: CharacterParams): Parts {
   const shoes = mat(p.shoes, p.style);
 
   // ---------- голова ----------
-  const headMesh = new THREE.Mesh(new THREE.SphereGeometry(DIM.headR, 40, 32), skin);
+  // Отдельный материал головы: фото не должно попадать на кисти, руки и ноги.
+  const headSkin = skin.clone();
+  const headMesh = new THREE.Mesh(new THREE.SphereGeometry(DIM.headR, 40, 32), headSkin);
   headMesh.scale.set(1, 0.94, 0.96);
   headMesh.castShadow = true;
   const head = group(headMesh);
 
+  // Изогнутая овальная площадка только в зоне лица.
+  const photoGeometry = new THREE.CircleGeometry(0.305, 64);
+  const photoPositions = photoGeometry.getAttribute('position') as THREE.BufferAttribute;
+  for (let i = 0; i < photoPositions.count; i++) {
+    const x = photoPositions.getX(i) * 0.94;
+    const y = photoPositions.getY(i) * 1.08;
+    const z = Math.sqrt(Math.max(0.001, DIM.headR * DIM.headR - x * x - y * y)) + 0.012;
+    photoPositions.setXYZ(i, x, y, z);
+  }
+  photoPositions.needsUpdate = true;
+  photoGeometry.computeVertexNormals();
+  const photoMaterial = new THREE.MeshBasicMaterial({ transparent: true, side: THREE.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+  const photoPatch = new THREE.Mesh(photoGeometry, photoMaterial);
+  photoPatch.visible = false;
+  photoPatch.renderOrder = 3;
+  head.add(photoPatch);
+
   // щёки
   const blushMat = new THREE.MeshBasicMaterial({ color: '#F29AA8', transparent: true, opacity: 0.45 });
+  const blushes: THREE.Object3D[] = [];
   for (const s of [-1, 1]) {
     const b = new THREE.Mesh(new THREE.CircleGeometry(0.07, 20), blushMat);
     b.position.set(s * 0.22, -0.07, 0.355);
     b.rotation.y = s * 0.55;
     head.add(b);
+    blushes.push(b);
   }
 
   // глаза
@@ -140,6 +162,7 @@ export function buildCharacter(p: CharacterParams): Parts {
   const nose = new THREE.Mesh(new THREE.SphereGeometry(0.035, 16, 12), mat(new THREE.Color(p.skin).offsetHSL(0, 0.1, -0.05).getStyle(), p.style));
   nose.position.set(0, -0.04, 0.41);
   if (p.species !== 'robot') head.add(nose);
+  const photoFeatures: THREE.Object3D[] = [...eyes.map((eye) => eye.root), ...brows, smile, open, flat, laugh, nose, ...blushes];
 
   // ---------- вид ----------
   const hairMat = mat(p.hairColor, p.style, { sheen: 1 });
@@ -240,6 +263,20 @@ export function buildCharacter(p: CharacterParams): Parts {
   const stuffingMat = new THREE.MeshStandardMaterial({ color: '#FFF8EC', roughness: 1 });
   for (let i = 0; i < 9; i++) { const puff = new THREE.Mesh(new THREE.SphereGeometry(0.055 + Math.random() * 0.025, 10, 8), stuffingMat); const a = i * 2.399; const radius = 0.13 + (i % 3) * 0.025; puff.position.set(Math.cos(a) * radius, Math.sin(a) * radius + 0.02, DIM.torso[0] * 0.9 + 0.035); stuffing.add(puff); }
   stuffing.visible = false; torso.add(stuffing);
+
+  // Яркая театральная краска для игрушки — намеренно мультяшная, не реалистичная кровь.
+  const paint = new THREE.Group();
+  const paintMat = new THREE.MeshPhysicalMaterial({ color: '#E32645', roughness: 0.42, clearcoat: 0.18 });
+  const paintMarks = [
+    [-0.16, 0.12, 0.27, 0.11, 0.035], [-0.06, -0.04, 0.29, 0.055, 0.12],
+    [0.10, 0.08, 0.29, 0.045, 0.09], [0.18, -0.12, 0.25, 0.07, 0.035],
+    [0.02, 0.20, 0.26, 0.035, 0.07],
+  ] as const;
+  for (const [x, y, z, sx, sy] of paintMarks) {
+    const mark = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 10), paintMat);
+    mark.position.set(x, y, z); mark.scale.set(sx, sy, 0.012); paint.add(mark);
+  }
+  paint.visible = false; torso.add(paint);
   for (const s of [-1, 1]) {
     const btn = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 8), accent);
     btn.position.set(s * 0.1, 0.02, DIM.torso[0] * 0.8);
@@ -274,13 +311,21 @@ export function buildCharacter(p: CharacterParams): Parts {
     shinL: limb(DIM.shin[0], DIM.shin[1], skin, shoe()), shinR: limb(DIM.shin[0], DIM.shin[1], skin, shoe()),
     seam,
     stuffing,
+    paint,
     face: {
-      setPhoto(texture) { const material = headMesh.material as THREE.MeshPhysicalMaterial; material.map = texture; material.color.set(texture ? '#FFFFFF' : p.skin); material.needsUpdate = true; },
+      setPhoto(texture) {
+        photoMaterial.map = texture;
+        photoMaterial.needsUpdate = true;
+        photoPatch.visible = Boolean(texture);
+        for (const feature of photoFeatures) feature.visible = !texture;
+        headSkin.color.set(p.species === 'robot' ? '#C9D4E3' : p.skin);
+      },
       setExpression(e) {
-        smile.visible = e === 'smile';
-        open.visible = e === 'surprised';
-        flat.visible = e === 'neutral' || e === 'sleepy';
-        laugh.visible = e === 'laugh';
+        const faceVisible = !photoPatch.visible;
+        smile.visible = faceVisible && e === 'smile';
+        open.visible = faceVisible && e === 'surprised';
+        flat.visible = faceVisible && (e === 'neutral' || e === 'sleepy');
+        laugh.visible = faceVisible && e === 'laugh';
         const lidY = e === 'sleepy' ? 0.55 : e === 'laugh' ? 0.4 : 0;
         for (const ey of eyes) ey.lid.userData.base = lidY;
         brows.forEach((b, i) => { b.position.y = e === 'surprised' ? 0.17 : 0.13; b.rotation.z = Math.PI / 2 + (e === 'neutral' ? (i ? 0.15 : -0.15) : 0); });
