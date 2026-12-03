@@ -56,7 +56,6 @@ function MobileBar() {
 
 export function Footer() {
   const { t } = useI18n();
-  const cfg = useConfig();
   return (
     <footer className="footer">
       <div className="wrap footer-grid">
@@ -82,7 +81,6 @@ export function Footer() {
       </div>
       <div className="wrap footer-legal">
         <p>{t.footer.legal}</p>
-        {cfg && cfg.env !== 'production' && <p>{t.footer.version(cfg.env)}</p>}
       </div>
     </footer>
   );

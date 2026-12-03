@@ -281,7 +281,7 @@ p { margin: 0 0 1em; }
 .footer-col a { color: var(--text); text-decoration: none; }
 .footer-col a:hover { text-decoration: underline; }
 .footer-legal { margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--line); font-size: 13.5px; }
-.footer-legal p { max-width: 90ch; margin: 0 0 6px; }
+.footer-legal p { margin: 0; }
 @media (max-width: 760px) { .footer-grid { grid-template-columns: 1fr 1fr; } .footer-brand { grid-column: 1 / -1; } }
 
 /* ---------- официальная статистика ---------- */
