@@ -1,35 +1,147 @@
 <!doctype html>
 <html lang="ru">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#10131b">
-<title>NAMYS PLAY — Разбор вымышленных злодеев</title>
-<style>
-:root{color-scheme:dark;--bg:#10131b;--panel:#1a2030;--line:#30394d;--text:#f4f6fb;--muted:#aab3c5;--accent:#ffca68;--red:#ff6b6b}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 0,#283047 0,var(--bg) 58%);color:var(--text);font:16px/1.5 Inter,system-ui,sans-serif;min-height:100vh}
-.wrap{max-width:980px;margin:auto;padding:28px 20px 60px}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:34px}.brand{font-weight:900;letter-spacing:.16em}.back{color:var(--muted);text-decoration:none}.eyebrow{color:var(--accent);font-size:12px;font-weight:800;letter-spacing:.18em}h1{font-size:clamp(30px,6vw,54px);line-height:1.04;margin:10px 0 12px}p{color:var(--muted)}.notice{border:1px solid #665332;background:#332a1b;color:#f7d99c;padding:12px 15px;border-radius:12px;margin:22px 0}.layout{display:grid;grid-template-columns:1.1fr .9fr;gap:18px}.panel{background:linear-gradient(145deg,#20283a,#171d2b);border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:0 16px 50px #0003}.arena{min-height:300px;display:grid;place-items:center;text-align:center}.avatar{font-size:112px;filter:drop-shadow(0 14px 20px #0006);transition:transform .18s}.avatar.hit{transform:rotate(-15deg) scale(.88)}.villain{font-size:22px;font-weight:800;margin-top:6px}.sub{font-size:13px;color:var(--muted)}.choices{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:16px}.choice,button{border:1px solid var(--line);border-radius:12px;background:#252e42;color:var(--text);padding:11px 12px;font:inherit;cursor:pointer}.choice[aria-pressed=true]{border-color:var(--accent);background:#44371f}.action{width:100%;margin-top:18px;background:var(--accent);color:#211a0e;border:0;font-weight:900;padding:15px;font-size:17px}.action:disabled{opacity:.45;cursor:not-allowed}.score{font-size:42px;font-weight:900;color:var(--accent);font-variant-numeric:tabular-nums}.leader{padding:0;list-style:none;margin:12px 0 0}.leader li{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line);gap:10px}.leader li:last-child{border:0}.tag{color:var(--accent);font-size:12px}.foot{font-size:12px;margin-top:22px;text-align:center;color:#8993a7}button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
-@media(max-width:720px){.layout{grid-template-columns:1fr}.top{align-items:flex-start}.choices{grid-template-columns:1fr}.panel{padding:18px}}
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#7b2ff7">
+  <title>Накажи коррупционера — сатирический антистресс</title>
+  <link rel="stylesheet" href="css/style.css">
 </head>
-<body><div class="wrap">
-<header class="top"><div class="brand">NAMYS <span class="tag">PLAY</span></div><a class="back" href="/">← На главную</a></header>
-<div class="eyebrow">САТИРИЧЕСКАЯ АНТИСТРЕСС-АРЕНА</div>
-<h1>Разбор вымышленных злодеев</h1>
-<p>Выбирай персонажа из фантазийной вселенной и выпускай пар. Здесь нет реальных людей, фотографий или обвинений.</p>
-<div class="notice">⚠️ Все персонажи и их «подвиги» вымышлены. Очки сохраняются только в этом браузере и не отправляются в общий рейтинг.</div>
-<div class="layout">
-<section class="panel">
-<div class="arena" aria-live="polite"><div><div id="avatar" class="avatar">🦹</div><div id="villain" class="villain">Барон Откатус</div><div id="desc" class="sub">Пытается приватизировать даже солнечный свет</div><div class="score" id="score">0</div><div class="sub">очки справедливости</div></div></div>
-<div class="choices" id="choices">
-<button class="choice" data-id="0" aria-pressed="true">🦹 Барон Откатус</button><button class="choice" data-id="1" aria-pressed="false">🐉 Дракон Бумагомёт</button><button class="choice" data-id="2" aria-pressed="false">👺 Граф Очередин</button>
-</div>
-<button class="action" id="action">⚡ Наказать вымышленного злодея!</button>
-<p id="message" class="sub" role="status">Выбери персонажа и нажми кнопку.</p>
-</section>
-<aside class="panel"><div class="eyebrow">ТВОЯ СЕССИЯ</div><h2>Топ вымышленных злодеев</h2><p class="sub">Локальная статистика на этом устройстве</p><ol class="leader" id="leader"></ol><button id="reset" style="margin-top:16px;width:100%">Сбросить мой результат</button></aside>
-</div><p class="foot">NAMYS · PLAY — развлекательная сатира. Не является заявлением о реальных лицах или событиях.</p>
-</div>
-<script>
-(()=>{const characters=[{name:'Барон Откатус',emoji:'🦹',desc:'Пытается приватизировать даже солнечный свет'},{name:'Дракон Бумагомёт',emoji:'🐉',desc:'Охраняет гору бессмысленных справок'},{name:'Граф Очередин',emoji:'👺',desc:'Поставил очередь в очередь'}];let selected=0;let scores=JSON.parse(localStorage.getItem('namys-fictional-game-v1')||'[0,0,0]');if(!Array.isArray(scores)||scores.length!==3)scores=[0,0,0];const $=id=>document.getElementById(id);function render(){const c=characters[selected];$('avatar').textContent=c.emoji;$('villain').textContent=c.name;$('desc').textContent=c.desc;$('score').textContent=scores.reduce((a,b)=>a+b,0);document.querySelectorAll('.choice').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===selected)));$('leader').innerHTML=characters.map((x,i)=>({x,i,s:scores[i]})).sort((a,b)=>b.s-a.s).map((v,i)=>'<li><span>'+(i+1)+'. '+v.x.name+'</span><strong>'+v.s+'</strong></li>').join('');}document.querySelectorAll('.choice').forEach(b=>b.addEventListener('click',()=>{selected=Number(b.dataset.id);render();$('message').textContent='Выбран персонаж: '+characters[selected].name;}));$('action').addEventListener('click',()=>{scores[selected]+=10;localStorage.setItem('namys-fictional-game-v1',JSON.stringify(scores));$('avatar').classList.remove('hit');void $('avatar').offsetWidth;$('avatar').classList.add('hit');$('message').textContent='БА-БАХ! +10 очков против вымышленной бюрократии.';render();});$('reset').addEventListener('click',()=>{scores=[0,0,0];localStorage.setItem('namys-fictional-game-v1',JSON.stringify(scores));$('message').textContent='Локальный результат сброшен.';render();});render();})();
-</script></body></html>
+<body>
+  <header class="topbar">
+    <div class="logo">⚖️ <span>Накажи коррупционера</span></div>
+    <nav class="tabs">
+      <button class="tab active" data-screen="start">🎮 Игра</button>
+      <button class="tab" data-screen="rating">🏆 Рейтинг</button>
+    </nav>
+    <button id="btn-sound" class="icon-btn" title="Звук">🔊</button>
+  </header>
+
+  <main>
+    <!-- ===== СТАРТОВЫЙ ЭКРАН ===== -->
+    <section id="screen-start" class="screen active">
+      <div class="start-wrap">
+        <div class="disclaimer">⚠️ Игра является сатирой и не утверждает, что кто-либо реально виновен в коррупции.</div>
+        <h1 class="title">Накажи коррупционера</h1>
+        <p class="subtitle">Мультяшный антистресс: никакой крови — только помидоры, повестки и справедливость.</p>
+
+        <div class="setup">
+          <div class="panel">
+            <h2><b>1</b> Выберите персонажа</h2>ф
+            <div class="cards">
+              <button class="card selected" data-gender="male" aria-pressed="true">
+                <canvas width="220" height="300"></canvas>
+                <span>Чиновник</span>
+              </button>
+              <button class="card" data-gender="female" aria-pressed="false">
+                <canvas width="220" height="300"></canvas>
+                <span>Чиновница</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h2><b>2</b> Лицо персонажа</h2>
+            <div class="face-editor">
+              <canvas id="face-preview" width="300" height="300"></canvas>
+              <div class="face-side">
+                <label class="btn btn-pink upload">
+                  📷 Загрузить фото
+                  <input id="file" type="file" accept="image/jpeg,image/png" hidden>
+                </label>
+                <p id="face-status" class="hint">JPEG или PNG. Фото обрабатывается только в вашем браузере и никуда не отправляется.</p>
+                <div id="face-controls" class="face-controls" hidden>
+                  <label>↔ Сдвиг X <input type="range" id="adj-x" min="-90" max="90" step="1"></label>
+                  <label>↕ Сдвиг Y <input type="range" id="adj-y" min="-90" max="90" step="1"></label>
+                  <label>🔍 Масштаб <input type="range" id="adj-s" min="0.5" max="2.2" step="0.01"></label>
+                  <label>⟳ Поворот <input type="range" id="adj-r" min="-60" max="60" step="1"></label>
+                  <div class="row">
+                    <button class="btn btn-small" id="adj-reset">Сбросить</button>
+                    <button class="btn btn-small btn-ghost" id="face-remove">Убрать фото</button>
+                  </div>
+                  <p class="hint">Подсказка: перетащите лицо мышью/пальцем, колесо — масштаб.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h2><b>3</b> Фамилия Имя Отчество</h2>
+            <div class="name-box">
+              <input id="fio" type="text" autocomplete="off" maxlength="80" placeholder="Например: Иванов И.И." aria-autocomplete="list" aria-controls="suggest">
+              <ul id="suggest" class="suggest" role="listbox" hidden></ul>
+            </div>
+            <p id="fio-norm" class="hint"></p>
+            <p id="fio-count" class="count-badge">Введите ФИО, чтобы увидеть статистику</p>
+            <label class="check"><input type="checkbox" id="save-avatar" checked> Показывать мини-аватар в рейтинге (хранится только на этом устройстве)</label>
+          </div>
+        </div>
+
+        <button id="btn-start" class="btn btn-huge">🔨 Наказать!</button>
+        <p id="start-error" class="error" hidden></p>
+      </div>
+    </section>
+
+    <!-- ===== ИГРА ===== -->
+    <section id="screen-game" class="screen">
+      <div class="stage">
+        <canvas id="game"></canvas>
+        <div class="hud hud-top">
+          <button class="btn btn-small" id="btn-back" title="Сменить персонажа">←<span class="hide-sm"> Персонаж</span></button>
+          <div class="nameplate" id="hud-name"></div>
+          <div class="counter" id="hud-counter"><span>Наказаний</span><b id="hud-hits">0</b></div>
+        </div>
+        <div class="hud hud-bottom">
+          <button class="icon-btn" id="zoom-in" title="Приблизить">＋</button>
+          <button class="icon-btn" id="zoom-out" title="Отдалить">－</button>
+          <button class="icon-btn" id="zoom-reset" title="Сбросить зум">⤢</button>
+        </div>
+        <div class="hint-toast" id="hint-toast">Выберите инструмент справа и нажмите на персонажа.<br>Колесо мыши или щипок — приблизить.</div>
+      </div>
+      <aside class="toolbar" id="toolbar"></aside>
+    </section>
+
+    <!-- ===== РЕЙТИНГ ===== -->
+    <section id="screen-rating" class="screen">
+      <div class="rating-wrap">
+        <h1 class="title small">🏆 Рейтинг коррупционности</h1>
+        <div class="disclaimer">⚠️ Рейтинг — игровая статистика сатирической игры. Он не утверждает, что кто-либо реально виновен в коррупции.</div>
+        <div class="levels" id="levels"></div>
+
+        <h2 class="section-title">Топ-10</h2>
+        <div class="top10" id="top10"></div>
+
+        <div class="table-tools">
+          <input id="search" type="search" placeholder="🔎 Поиск по фамилии…">
+          <button class="btn btn-small btn-ghost" id="btn-clear">Очистить статистику</button>
+        </div>
+        <div class="table-scroll">
+          <table class="rating-table">
+            <thead>
+              <tr>
+                <th data-sort="rank">#</th>
+                <th></th>
+                <th data-sort="name">ФИО</th>
+                <th data-sort="picks">Выборов</th>
+                <th data-sort="punishments">Наказаний</th>
+                <th data-sort="fav">Любимый инструмент</th>
+                <th data-sort="score">Уровень</th>
+              </tr>
+            </thead>
+            <tbody id="rating-body"></tbody>
+          </table>
+        </div>
+        <p class="empty" id="rating-empty" hidden>Пока никого не наказывали. Самое время начать!</p>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/config.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/face.js"></script>
+  <script src="js/character.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
