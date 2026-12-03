@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useI18n } from '../i18n';
 import { speak, speechSupported, spellOut, stopSpeech, useA11y } from '../lib/a11y';
-import { has, listen, modelAvailable, norm, pick, type Listener } from '../lib/voice';
+import { audioSuspended, has, listen, micSupported, modelAvailable, norm, pick, primeAudio, type Listener } from '../lib/voice';
 import { bridge } from '../lib/voiceBridge';
 import { CATEGORIES, REGIONS } from '../constants';
 
@@ -15,13 +15,13 @@ type Status = 'checking' | 'nomodel' | 'loading' | 'ready' | 'speaking' | 'error
 class Cancelled extends Error {}
 
 const CAT_WORDS: Record<string, string[]> = {
-  bribe: ['взятка', 'взятку', 'взятки', 'деньги требуют', 'подарок', 'откат'],
-  extortion: ['вымогательство', 'вымогают', 'заставляют заплатить'],
-  abuse: ['злоупотребление полномочиями', 'превышение полномочий', 'злоупотребление'],
-  conflict: ['конфликт интересов', 'родственник'],
-  misuse_funds: ['нецелевое расходование', 'бюджетные деньги', 'растрата'],
-  procurement: ['госзакупки', 'государственные закупки', 'закупки', 'тендер'],
-  other: ['другое', 'другая', 'не знаю'],
+  bribe: ['взятка', 'взятку', 'взятки', 'взяточник', 'дал денег', 'деньги просили', 'деньги требуют', 'подарок', 'откат', 'на лапу', 'благодарность', 'магарыч', 'конверт'],
+  extortion: ['вымогательство', 'вымогают', 'вымогал', 'вымогали', 'заставляют заплатить', 'требуют заплатить', 'угрожают', 'шантаж'],
+  abuse: ['злоупотребление полномочиями', 'превышение полномочий', 'злоупотребление', 'превышение', 'произвол', 'давление'],
+  conflict: ['конфликт интересов', 'родственник', 'родственники', 'родня', 'кумовство', 'свои люди'],
+  misuse_funds: ['нецелевое расходование', 'бюджетные деньги', 'растрата', 'украли деньги', 'воруют', 'хищение', 'присвоили'],
+  procurement: ['госзакупки', 'государственные закупки', 'закупки', 'тендер', 'конкурс', 'подрядчик'],
+  other: ['другое', 'другая', 'не знаю', 'что то другое', 'не уверен'],
 };
 const REGION_WORDS: Record<string, string[]> = {
   astana: ['астана', 'нур султан'], almaty_city: ['алматы', 'алма ата'], shymkent: ['шымкент', 'чимкент'],
@@ -33,6 +33,16 @@ const REGION_WORDS: Record<string, string[]> = {
   north_kz: ['северо казахстанская', 'петропавловск'], turkestan: ['туркестанская', 'туркестан'], ulytau: ['улытау', 'жезказган'],
   unknown: ['не знаю', 'не уверен', 'не помню'],
 };
+/* «Подать обращение» говорят по-разному: «помоги написать заявление», «хочу пожаловаться», «балам, помоги»… */
+const REPORT_VERBS = ['подать', 'подам', 'подаю', 'написать', 'напиши', 'напишем', 'оставить', 'отправить', 'составить', 'сделать', 'заполнить', 'пожаловаться', 'жалуюсь', 'сообщить', 'сообщу', 'рассказать', 'заявить', 'хочу', 'помоги', 'помогите', 'помочь', 'надо', 'нужно'];
+const REPORT_NOUNS = ['обращени', 'заявлени', 'заявк', 'жалоб', 'сообщени', 'коррупц', 'взятк', 'взяточ', 'вымог', 'нарушени', 'анонимк', 'письм', 'форм'];
+function wantsReport(a: string) {
+  const p = ` ${norm(a)} `;
+  const noun = REPORT_NOUNS.some((w) => p.includes(w));
+  const verb = REPORT_VERBS.some((w) => p.includes(` ${w}`));
+  return noun || (verb && has(a, 'помоги', 'помогите', 'пожаловаться', 'жалуюсь', 'заявить'));
+}
+const wantsStatus = (a: string) => has(a, 'статус', 'провер', 'ответ', 'узнать');
 const GLOBAL = ['повтори', 'еще раз', 'помощь', 'выключи помощник', 'назад', 'пропустить', 'готово', 'дальше', 'стереть', 'отправить', 'согласен', 'согласна', 'да', 'нет', 'не знаю', 'подать обращение', 'проверить статус', 'главная'];
 const flat = (o: Record<string, string[]>) => Object.values(o).flat();
 const SKIP = ['пропустить', 'пропусти', 'нет', 'не знаю', 'дальше'];
@@ -46,6 +56,9 @@ export function VoiceAssistant() {
   const [status, setStatus] = useState<Status>('checking');
   const [heard, setHeard] = useState('');
   const [prompt, setPrompt] = useState('');
+  const [suspended, setSuspended] = useState(false);
+  // если браузер «усыпил» звук (iPhone), показываем кнопку — нажатие его будит
+  useEffect(() => { const iv = setInterval(() => setSuspended(audioSuspended()), 800); return () => clearInterval(iv); }, []);
   const listener = useRef<Listener | null>(null);
   // навигация и тексты — через ref: эффект запускается один раз и не перезапускается при смене страницы
   const navRef = useRef(nav); navRef.current = nav;
@@ -89,7 +102,7 @@ export function VoiceAssistant() {
         return a;
       }
     };
-    const askG = (text: string) => ask(text, flat(CAT_WORDS));
+    const askG = (text: string) => ask(text, null);
     const tick = () => new Promise((r) => setTimeout(r, 120));
     const waitBridge = async (cond: () => boolean, ms = 8000) => {
       const end = Date.now() + ms;
@@ -98,7 +111,10 @@ export function VoiceAssistant() {
     };
     const B = () => bridge.current!;
 
-    async function chooseCategory() {
+    async function chooseCategory(first = '') {
+      // если категория уже прозвучала в первой фразе («у меня вымогали взятку») — не переспрашиваем
+      const k0 = first ? pick(first, CAT_WORDS) : null;
+      if (k0 && k0 !== 'other') { B().set('category', k0); await say(`Поняла: ${t.categories[k0][0]}.`); return; }
       for (;;) {
         const a = await askG('Что произошло? Скажите одно: взятка, вымогательство, злоупотребление полномочиями, конфликт интересов, нецелевое расходование, госзакупки или другое.');
         const k = pick(a, CAT_WORDS);
@@ -156,13 +172,13 @@ export function VoiceAssistant() {
       return true;
     }
 
-    async function reportFlow() {
+    async function reportFlow(first = '') {
       nav('/report');
       if (!(await waitBridge(() => !!bridge.current))) { await say('Не удалось открыть форму.'); return; }
       B().start();
       await waitBridge(() => B().started);
       await say('Открыла форму подачи. Отвечайте на вопросы. В любой момент можно сказать «повтори» или «помощь».');
-      await chooseCategory();
+      await chooseCategory(first);
       if (!(await nextStep(2))) return;
       await chooseRegion();
       await freeText('org', 'Какая организация? Например: акимат, школа, поликлиника.');
@@ -199,6 +215,7 @@ export function VoiceAssistant() {
     async function main() {
       setStatus('checking');
       if (!speechSupported()) { setStatus('error'); setPrompt('На этом устройстве нет синтеза речи.'); return; }
+      if (!micSupported()) { setStatus('error'); setPrompt('Этот браузер не даёт доступ к микрофону. Если вы открыли ссылку из WhatsApp или Telegram, откройте сайт в Safari или Chrome.'); return; }
       if (!(await modelAvailable())) { setStatus('nomodel'); return; }
       setStatus('loading');
       try {
@@ -207,14 +224,19 @@ export function VoiceAssistant() {
           (p) => setHeard(p),
           () => R.speaking || speechSynthesis.speaking,
         );
-      } catch { setStatus('error'); setPrompt('Нет доступа к микрофону или модель не загрузилась.'); return; }
+      } catch (e) {
+        setStatus('error');
+        const name = (e as { name?: string })?.name;
+        setPrompt(name === 'NotAllowedError' ? 'Нет разрешения на микрофон. Разрешите доступ к микрофону для этого сайта в настройках браузера и включите помощника снова.' : 'Не удалось запустить распознавание. Откройте сайт в Safari или Chrome и попробуйте снова.');
+        return;
+      }
       setStatus('ready');
       try {
         await say('Голосовой помощник NAMYS. Звук не покидает ваше устройство. Если рядом люди — говорите тихо.');
         for (;;) {
-          const a = await ask('Скажите «подать обращение», «проверить статус» или «помощь».');
-          if (has(a, 'подать', 'обращени', 'жалоб', 'сообщ')) { await reportFlow(); continue; }
-          if (has(a, 'статус', 'провер')) { nav('/status'); await say('Открыла проверку статуса. Код и фразу пока нужно ввести с клавиатуры или экранным чтецом.'); continue; }
+          const a = await ask('Скажите своими словами, что нужно: например, «помоги написать заявление» или «проверить статус».', null);
+          if (wantsReport(a)) { await reportFlow(a); continue; }
+          if (wantsStatus(a)) { nav('/status'); await say('Открыла проверку статуса. Код и фразу пока нужно ввести с клавиатуры или экранным чтецом.'); continue; }
           if (has(a, 'главн', 'домой')) { nav('/'); continue; }
           await say(`Я услышала «${a}». Не поняла команду.`);
         }
@@ -239,6 +261,7 @@ export function VoiceAssistant() {
         <b>{label[status]}</b>
         <button type="button" className="voice-x" onClick={() => setPrefs({ voice: false })} aria-label="Выключить голосового помощника">×</button>
       </div>
+      {suspended && <button type="button" className="voice-wake" onClick={() => { primeAudio(); setSuspended(false); }}>Нажмите, чтобы говорить</button>}
       {prompt && <p className="voice-prompt">{prompt}</p>}
       {heard && <p className="voice-heard">«{heard}»</p>}
       <p className="voice-note">Звук распознаётся на устройстве и никуда не отправляется.</p>

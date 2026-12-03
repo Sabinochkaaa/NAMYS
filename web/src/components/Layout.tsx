@@ -46,7 +46,7 @@ function MobileBar() {
   if (path.startsWith('/report')) return null;
   return (
     <nav className="mbar" aria-label={t.nav.menu}>
-      <NavLink to="/status">{t.nav.status}</NavLink>
+      <NavLink to="/status" aria-label={t.nav.status}>{t.nav.statusShort}</NavLink>
       <NavLink to="/stats">{t.nav.stats}</NavLink>
       <NavLink to="/game">{t.nav.game}</NavLink>
       <Link to="/report" className="cta">{t.nav.report}</Link>

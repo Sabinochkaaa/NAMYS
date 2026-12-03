@@ -6,6 +6,23 @@
 import { onWipe } from './memory';
 
 export const MODEL_URL = '/models/vosk-ru.tar.gz';
+
+/*
+ * iPhone/Safari запускают звук только по нажатию пользователя. Поэтому AudioContext создаётся
+ * синхронно в обработчике нажатия (primeAudio), а распознавание потом использует этот же контекст.
+ */
+let shared: AudioContext | null = null;
+export function primeAudio() {
+  try {
+    const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AC) return null;
+    shared ??= new AC();
+    if (shared.state === 'suspended') void shared.resume();
+    return shared;
+  } catch { return null; }
+}
+export const audioSuspended = () => !!shared && shared.state !== 'running';
+export const micSupported = () => !!navigator.mediaDevices?.getUserMedia;
 type VoskModule = typeof import('vosk-browser');
 type Model = Awaited<ReturnType<VoskModule['createModel']>>;
 type Recognizer = InstanceType<Model['KaldiRecognizer']>;
@@ -49,7 +66,7 @@ export async function listen(onFinal: (text: string) => void, onPartial: (text: 
   let ctx: AudioContext | null = null;
   let stream: MediaStream | null = null;
   let node: ScriptProcessorNode | null = null;
-  const rate = mic ? (ctx = new AudioContext()).sampleRate : 16000;
+  const rate = mic ? (ctx = primeAudio() ?? new AudioContext()).sampleRate : 16000;
   const make = (grammar?: string[]) => {
     const r: Recognizer = grammar ? new model.KaldiRecognizer(rate, JSON.stringify([...grammar, '[unk]'])) : new model.KaldiRecognizer(rate);
     r.on('result', (m) => { if (active !== r) return; const text = (m as { result: { text: string } }).result.text?.replace(/\[unk\]/g, '').trim(); if (text && !muted()) onFinal(text); });
@@ -76,7 +93,7 @@ export async function listen(onFinal: (text: string) => void, onPartial: (text: 
     stop: () => {
       try { node?.disconnect(); } catch { /* noop */ }
       stream?.getTracks().forEach((t) => t.stop());
-      ctx?.close().catch(() => {});
+      if (ctx && ctx !== shared) ctx.close().catch(() => {});
       try { free.remove(); limited?.remove(); } catch { /* noop */ }
     },
   };

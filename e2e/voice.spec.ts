@@ -21,8 +21,8 @@ test('голосом: «подать обращение» → категория
   await page.goto('/');
   await page.getByRole('button', { name: /Доступность/ }).click();
   await page.getByRole('switch', { name: /Голосовой помощник/ }).click();
-  await waitPrompt(page, /подать обращение/);
-  await say(page, 'подать обращение');
+  await waitPrompt(page, /своими словами/);
+  await say(page, 'балам помоги мне написать заявление');
   await waitPrompt(page, /Что произошло/);
   await expect(page).toHaveURL(/\/report/);
   await say(page, 'взятка');

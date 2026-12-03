@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useI18n } from '../i18n';
 import { readableText, speak, speechSupported, stopSpeech, useA11y } from '../lib/a11y';
+import { primeAudio } from '../lib/voice';
 
 /*
  * Маленький значок доступности в шапке → компактное меню из двух пунктов:
@@ -35,7 +36,7 @@ export function A11yMenu() {
           <button type="button" role="switch" aria-checked={prefs.read} onClick={() => { if (prefs.read) stopSpeech(); set({ read: !prefs.read }); }}>
             <span><b>{A.read}</b><small>{speechSupported() ? A.readHint : A.noVoice}</small></span><i aria-hidden="true" />
           </button>
-          <button type="button" role="switch" aria-checked={prefs.voice} onClick={() => { set({ voice: !prefs.voice, read: false }); setOpen(false); }}>
+          <button type="button" role="switch" aria-checked={prefs.voice} onClick={() => { if (!prefs.voice) { primeAudio(); speechSupported() && speechSynthesis.speak(new SpeechSynthesisUtterance('')); } set({ voice: !prefs.voice, read: false }); setOpen(false); }}>
             <span><b>{A.voice}</b><small>{A.voiceHint}</small></span><i aria-hidden="true" />
           </button>
           <button type="button" role="switch" aria-checked={vision} onClick={() => set(vision ? { big: false, contrast: false, calm: false } : { big: true, contrast: true, calm: true })}>
