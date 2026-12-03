@@ -1,5 +1,5 @@
 # ---------- сборка ----------
-FROM node:22-bookworm-slim AS build
+FROM node:25-bookworm-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json* ./
 COPY server/package.json server/
@@ -13,7 +13,7 @@ RUN node web/scripts/fetch-voice-model.mjs
 RUN npm prune --omit=dev
 
 # ---------- запуск ----------
-FROM node:22-bookworm-slim
+FROM node:25-bookworm-slim
 ENV NODE_ENV=production
 RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends ffmpeg ca-certificates tini \
   && rm -rf /var/lib/apt/lists/* \
