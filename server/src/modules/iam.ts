@@ -92,7 +92,9 @@ export async function caseAccess(req: FastifyRequest, reply: FastifyReply, repor
 async function checkTotp(userId: string, token: string) {
   const u = (await q('SELECT totp_secret FROM staff_users WHERE id=$1', [userId])).rows[0];
   if (!u?.totp_secret) return false;
-  return (await totpVerify({ secret: unseal(u.totp_secret), token, epochTolerance: 30 })).valid;
+  let secret: string;
+  try { secret = unseal(u.totp_secret); } catch { throw Object.assign(new Error('totp_unreadable'), { statusCode: 409, code: 'totp_unreadable' }); }
+  return (await totpVerify({ secret, token, epochTolerance: 30 })).valid;
 }
 
 /** Хук сессии сотрудника регистрируется на корневом экземпляре, чтобы действовать во всех модулях */

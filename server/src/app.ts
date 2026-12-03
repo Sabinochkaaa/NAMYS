@@ -133,6 +133,7 @@ export async function buildApp({ telegram = true, logger = true, logStream }: { 
   app.setErrorHandler((err: Error & { statusCode?: number }, _req, reply) => {
     const status = (err as any).statusCode ?? 500;
     if (status >= 500) app.log.error({ msg: err.message, stack: err.stack });
+    if ((err as any).code === 'totp_unreadable') return reply.code(409).send({ error: 'totp_unreadable' });
     reply.code(status).send({ error: status === 413 ? 'file_too_large' : status >= 500 ? 'server_error' : 'invalid' });
   });
 
